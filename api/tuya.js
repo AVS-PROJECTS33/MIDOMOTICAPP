@@ -139,12 +139,25 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   // Seguridad sin Firebase: si configuras APP_PIN en Vercel, nadie sin tu clave puede controlar tus luces
+  // Acepta X-App-Pin, query ?pin= o cookie persistente de larga duración (mi_piso_3d_pin)
   const requiredPin = (process.env.APP_PIN || '').trim();
   if (requiredPin) {
-    const providedPin = String(req.headers['x-app-pin'] || (req.query && req.query.pin) || '').trim();
+    let cookiePin = '';
+    const rawCookie = String(req.headers.cookie || '');
+    if (rawCookie) {
+      const m = rawCookie.match(/(?:^|;\s*)mi_piso_3d_pin=([^;]+)/);
+      if (m) {
+        try { cookiePin = decodeURIComponent(m[1]).trim(); } catch (e) { cookiePin = m[1].trim(); }
+      }
+    }
+    const providedPin = String(req.headers['x-app-pin'] || (req.query && req.query.pin) || cookiePin || '').trim();
     if (providedPin !== requiredPin) {
       return res.status(401).json({ ok: false, authRequired: true, error: 'PIN incorrecto o requerido' });
     }
+    // Cookie establecida desde el servidor (persiste 1 año incluso en Safari / iOS)
+    const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+    const secureFlag = isHttps ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `mi_piso_3d_pin=${encodeURIComponent(requiredPin)}; Path=/; Max-Age=31536000; SameSite=Lax${secureFlag}`);
   }
 
   try {

@@ -180,32 +180,32 @@
 
           <!-- Controles flotantes de Cámara (Arriba izquierda) -->
           <div class="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex flex-wrap items-center gap-1 sm:gap-1.5">
-            <button onclick="setCameraPreset('iso')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+            <button onclick="setCameraPreset('iso')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               3D
             </button>
-            <button onclick="setCameraPreset('top')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+            <button onclick="setCameraPreset('top')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               Planta
             </button>
-            <button onclick="setCameraPreset('front')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+            <button onclick="setCameraPreset('front')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               Perspectiva
             </button>
           </div>
 
           <!-- Controles flotantes de Ambiente y Etiquetas (Arriba derecha) -->
           <div class="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 flex items-center gap-1 sm:gap-1.5">
-            <button id="btnToggleDayNight" onclick="toggleDayNight()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-amber-300 transition-all shadow flex items-center gap-1">
+            <button id="btnToggleDayNight" onclick="toggleDayNight()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-amber-300 transition-all shadow flex items-center gap-1">
               <span id="dayNightIcon">🌙</span>
               <span id="dayNightLabel" class="hidden sm:inline">Noche</span>
             </button>
-            <button id="btnToggleLabels" onclick="toggleLabels()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-sky-300 transition-all shadow">
+            <button id="btnToggleLabels" onclick="toggleLabels()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-sky-300 transition-all shadow">
               Etiquetas: ON
             </button>
           </div>
 
           <!-- Zoom +/- rápido para pantallas táctiles (Abajo derecha) -->
           <div class="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 flex flex-col gap-1.5">
-            <button onclick="zoomCamera(-1.8)" class="w-9 h-9 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Acercar">+</button>
-            <button onclick="zoomCamera(1.8)" class="w-9 h-9 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Alejar">−</button>
+            <button onclick="zoomCamera(-1.8)" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Acercar">+</button>
+            <button onclick="zoomCamera(1.8)" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Alejar">−</button>
           </div>
 
           <!-- Indicador de ayuda (Abajo izquierda) -->
@@ -312,6 +312,7 @@
             <div class="w-full sm:w-52 shrink-0">
               <label class="block text-xs font-semibold text-slate-300 mb-1">Clave / PIN (Vercel)</label>
               <input id="appPinInput" type="password" value=""
+                oninput="updateAppPin(this.value)"
                 onchange="updateAppPin(this.value)"
                 placeholder="Opcional (APP_PIN)"
                 autocomplete="current-password"
@@ -323,28 +324,63 @@
             </button>
           </div>
           <p id="tuyaBridgeStatus" class="text-xs text-slate-400">
-            En Vercel se conecta automáticamente a <code class="text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded">/api/tuya</code> (si pusiste <code class="text-amber-300 bg-slate-900 px-1.5 py-0.5 rounded">APP_PIN</code>, escríbelo una vez). En local usa <code class="text-amber-300 bg-slate-900 px-1.5 py-0.5 rounded">iniciar-puente.bat</code>.
+            En Vercel se conecta automáticamente a <code class="text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded">/api/tuya</code> (si pusiste <code class="text-amber-300 bg-slate-900 px-1.5 py-0.5 rounded">APP_PIN</code>, escríbelo una vez). En Modo Real sincroniza el estado de Smart Life automáticamente cada 5 s entre móvil, tablet y PC.
           </p>
         </div>
+      </div>
 
-        <!-- Lista de Device IDs de Smart Life por dispositivo -->
-        <div>
-          <h3 class="text-sm font-semibold text-white mb-1">Device IDs de Smart Life (puedes poner varios separados por comas)</h3>
-          <p class="text-xs text-slate-400 mb-3">Comedor Abajo ya incluye tus 2 bombillas sincronizadas y Estufa Dormitorio ya tiene su enchufe listo.</p>
+      <!-- BLOQUE PLEGABLE 1: DISPOSITIVOS SMART LIFE (TUYA) -->
+      <details class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <summary class="text-sm font-semibold text-white cursor-pointer select-none flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <span>⚡ Dispositivos Smart Life (Tuya)</span>
+            <span id="smartLifeCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0"></span>
+          </span>
+          <span class="text-xs text-slate-400 shrink-0">Desplegar / ocultar</span>
+        </summary>
+        <div class="mt-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <p class="text-xs text-slate-400">
+              Vincula Device IDs a tus habitaciones (puedes poner varios separados por comas) o añade enchufes/luces extra.
+            </p>
+            <button type="button" onclick="openAddDeviceModal('smartlife')"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 shrink-0">
+              <span>＋</span>
+              <span>Añadir dispositivo Smart Life</span>
+            </button>
+          </div>
           <div id="tuyaDevicesConfigList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <!-- Generado dinámicamente -->
           </div>
         </div>
-      </div>
+      </details>
 
-      <!-- BLOQUE SECUNDARIO: WEBHOOKS ALEXA / VOICE MONKEY (TAPO, BROADLINK, ETC.) -->
-      <details open class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-        <summary class="text-sm font-semibold text-white cursor-pointer select-none flex items-center justify-between">
-          <span>🗣️ Webhooks Alexa / Voice Monkey (Estufa Tapo, Aire BroadLink y más)</span>
-          <span class="text-xs text-slate-400">Desplegar / ocultar</span>
+      <!-- BLOQUE PLEGABLE 2: WEBHOOKS ALEXA / VOICE MONKEY (TAPO, BROADLINK, ETC.) -->
+      <details class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <summary class="text-sm font-semibold text-white cursor-pointer select-none flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <span>🗣️ Webhooks Alexa / Voice Monkey (Tapo, BroadLink y más)</span>
+            <span id="alexaCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 shrink-0"></span>
+          </span>
+          <span class="text-xs text-slate-400 shrink-0">Desplegar / ocultar</span>
         </summary>
-        <div id="webhooksConfigList" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <!-- Generado dinámicamente -->
+        <div class="mt-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <p class="text-xs text-slate-400">
+              Añade tus propios dispositivos de Tapo, BroadLink o rutinas Alexa con URLs de Voice Monkey, o edita los de cada estancia.
+            </p>
+            <button type="button" onclick="openAddDeviceModal('alexa')"
+              class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-lg shadow-sky-500/20 shrink-0">
+              <span>＋</span>
+              <span>Añadir dispositivo Alexa / Tapo</span>
+            </button>
+          </div>
+          <div id="customAlexaDevicesConfigList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Dispositivos Alexa/Tapo personalizados -->
+          </div>
+          <div id="webhooksConfigList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Generado dinámicamente -->
+          </div>
         </div>
       </details>
     </section>
@@ -437,30 +473,110 @@
     </div>
   </div>
 
-  <!-- Modal PIN de acceso (seguridad Vercel sin Firebase) -->
+  <!-- Modal PIN de acceso (seguridad Vercel sin Firebase, compatible con llavero/gestor de contraseñas) -->
   <div id="pinModal" onclick="if(event.target===this) closePinModal()"
     class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+    <form id="pinModalForm" onsubmit="event.preventDefault(); submitPinModal();"
+      class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-base font-bold text-white flex items-center gap-2"><span>🔒</span> Acceso a Mi Piso 3D</h3>
         <button type="button" onclick="closePinModal()" aria-label="Cerrar"
           class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center">✕</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">
-        Introduce tu clave (<code class="text-amber-300">APP_PIN</code>) una sola vez en este dispositivo para controlar las luces.
+        Introduce tu clave (<code class="text-amber-300">APP_PIN</code>) una sola vez. Quedará guardada automáticamente en este navegador para no volver a pedirla.
       </p>
-      <input id="pinModalInput" type="password" placeholder="Escribe tu clave o PIN..."
+      <input type="text" name="username" autocomplete="username" value="Mi Piso 3D" readonly tabindex="-1" class="sr-only" />
+      <input id="pinModalInput" name="password" type="password" placeholder="Escribe tu clave o PIN..."
         autocomplete="current-password"
-        onkeydown="if(event.key==='Enter'){event.preventDefault();submitPinModal();}else if(event.key==='Escape'){closePinModal();}"
+        onkeydown="if(event.key==='Escape'){closePinModal();}"
         class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500 font-mono" />
       <p id="pinModalError" class="hidden text-xs text-rose-400 font-medium"></p>
       <div class="flex items-center justify-end gap-2">
         <button type="button" onclick="closePinModal()"
           class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">Cancelar</button>
-        <button id="pinModalSubmitBtn" type="button" onclick="submitPinModal()"
+        <button id="pinModalSubmitBtn" type="submit"
           class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-sky-500/20">Desbloquear</button>
       </div>
-    </div>
+    </form>
+  </div>
+
+  <!-- Modal para añadir dispositivos Smart Life o Alexa / Voice Monkey (Tapo, BroadLink...) -->
+  <div id="addDeviceModal" onclick="if(event.target===this) closeAddDeviceModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <form id="addDeviceForm" onsubmit="event.preventDefault(); saveNewDeviceModal();"
+      class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="addDeviceModalTitle" class="text-base font-bold text-white">Añadir dispositivo</h3>
+        <button type="button" onclick="closeAddDeviceModal()" aria-label="Cerrar"
+          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Selector tipo: Smart Life vs Alexa / Tapo -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="addDevTabSmartLife" type="button" onclick="setAddDeviceType('smartlife')"
+          class="py-2 rounded-lg text-xs font-bold transition-colors bg-emerald-500 text-slate-950">
+          ⚡ Smart Life
+        </button>
+        <button id="addDevTabAlexa" type="button" onclick="setAddDeviceType('alexa')"
+          class="py-2 rounded-lg text-xs font-bold transition-colors text-slate-300 hover:text-white">
+          🗣️ Alexa / Tapo
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del dispositivo</label>
+          <input id="addDevNameInput" type="text" maxlength="32" required placeholder="Ej: Estufa Tapo, Tira LED TV, Lámpara..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Icono</label>
+          <div id="addDevIconPicker" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
+        <!-- Campos Smart Life -->
+        <div id="addDevSmartLifeFields" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Device ID(s) de Smart Life</label>
+            <input id="addDevTuyaIdsInput" type="text" placeholder="Ej: 818006702cf432dee9b6 (varios separados por coma)"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+              <input id="addDevDimmableCheck" type="checkbox" class="accent-amber-400 w-4 h-4" />
+              <span class="text-xs text-slate-200">Regulable (%)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+              <input id="addDevTunableCheck" type="checkbox" class="accent-sky-400 w-4 h-4" />
+              <span class="text-xs text-slate-200">Cálido / Frío</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Campos Alexa / Voice Monkey (Tapo, BroadLink...) -->
+        <div id="addDevAlexaFields" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">URL Webhook Encender (Voice Monkey)</label>
+            <input id="addDevOnUrlInput" type="url" placeholder="https://api-v2.voicemonkey.io/trigger?..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">URL Webhook Apagar (Voice Monkey)</label>
+            <input id="addDevOffUrlInput" type="url" placeholder="https://api-v2.voicemonkey.io/trigger?..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeAddDeviceModal()"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">Cancelar</button>
+        <button type="submit"
+          class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-emerald-500/20">Guardar dispositivo</button>
+      </div>
+    </form>
   </div>
 
   <!-- Contenedor de Notificaciones Toast -->
@@ -733,6 +849,42 @@
       return (proto === 'http:' || proto === 'https:') && Boolean(host) && host !== 'localhost' && host !== '127.0.0.1';
     }
 
+    const PIN_STORAGE_KEY = 'mi_piso_3d_app_pin_v1';
+
+    function getCookieValue(name) {
+      try {
+        const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+        return m ? decodeURIComponent(m[1]) : '';
+      } catch (e) { return ''; }
+    }
+
+    function loadSavedPin(fallback = '') {
+      try {
+        const ls = (localStorage.getItem(PIN_STORAGE_KEY) || '').trim();
+        if (ls) return ls;
+      } catch (e) {}
+      const ck = (getCookieValue('mi_piso_3d_pin') || '').trim();
+      if (ck) return ck;
+      return String(fallback || '').trim();
+    }
+
+    function persistAppPin(pin) {
+      const clean = String(pin || '').trim();
+      state.appPin = clean;
+      try {
+        if (clean) localStorage.setItem(PIN_STORAGE_KEY, clean);
+        else localStorage.removeItem(PIN_STORAGE_KEY);
+      } catch (e) {}
+      try {
+        const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+        if (clean) {
+          document.cookie = `mi_piso_3d_pin=${encodeURIComponent(clean)}; Path=/; Max-Age=31536000; SameSite=Lax${secureFlag}`;
+        } else {
+          document.cookie = `mi_piso_3d_pin=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+        }
+      } catch (e) {}
+    }
+
     function getDefaultTuyaBridgeUrl() {
       return isHostedRemotely() ? `${window.location.origin}/api/tuya` : 'http://localhost:8787/api/tuya';
     }
@@ -740,6 +892,8 @@
     let state = {
       rooms: [],
       customModes: [],
+      customSmartLifeDevices: [],
+      customAlexaDevices: [],
       tuyaBridgeUrl: getDefaultTuyaBridgeUrl(),
       appPin: '',
       selectedRoomId: 'comedor',
@@ -808,6 +962,8 @@
           state.customModes = Array.isArray(parsed.customModes) && parsed.customModes.length > 0
             ? parsed.customModes
             : cloneDefaultModes();
+          state.customSmartLifeDevices = Array.isArray(parsed.customSmartLifeDevices) ? parsed.customSmartLifeDevices : [];
+          state.customAlexaDevices = Array.isArray(parsed.customAlexaDevices) ? parsed.customAlexaDevices : [];
           const defaultBridgeUrl = getDefaultTuyaBridgeUrl();
           let savedBridgeUrl = (typeof parsed.tuyaBridgeUrl === 'string' && parsed.tuyaBridgeUrl.trim())
             ? parsed.tuyaBridgeUrl.trim()
@@ -816,7 +972,8 @@
             savedBridgeUrl = defaultBridgeUrl;
           }
           state.tuyaBridgeUrl = savedBridgeUrl;
-          state.appPin = typeof parsed.appPin === 'string' ? parsed.appPin : '';
+          state.appPin = loadSavedPin(typeof parsed.appPin === 'string' ? parsed.appPin : '');
+          if (state.appPin) persistAppPin(state.appPin);
           state.selectedRoomId = savedMap.has(parsed.selectedRoomId) ? parsed.selectedRoomId : 'comedor';
           state.simulationMode = typeof parsed.simulationMode === 'boolean' ? parsed.simulationMode : !isHostedRemotely();
           state.isNightMode = typeof parsed.isNightMode === 'boolean' ? parsed.isNightMode : true;
@@ -829,8 +986,10 @@
       }
       state.rooms = cloneDefaultRooms();
       state.customModes = cloneDefaultModes();
+      state.customSmartLifeDevices = [];
+      state.customAlexaDevices = [];
       state.tuyaBridgeUrl = getDefaultTuyaBridgeUrl();
-      state.appPin = '';
+      state.appPin = loadSavedPin('');
       state.simulationMode = !isHostedRemotely();
     }
 
@@ -839,6 +998,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           rooms: state.rooms,
           customModes: state.customModes,
+          customSmartLifeDevices: state.customSmartLifeDevices,
+          customAlexaDevices: state.customAlexaDevices,
           tuyaBridgeUrl: state.tuyaBridgeUrl,
           appPin: state.appPin,
           selectedRoomId: state.selectedRoomId,
@@ -1183,6 +1344,12 @@
       const container = document.getElementById('canvasContainer');
       if (!container || typeof THREE === 'undefined') return;
 
+      const isMobileDevice = (typeof window !== 'undefined') && (
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+      );
+      window._isMobile3D = isMobileDevice;
+
       camState.lookAt = new THREE.Vector3(0, 0.5, 0);
 
       scene = new THREE.Scene();
@@ -1191,15 +1358,18 @@
 
       const w = Math.max(container.clientWidth, 300);
       const h = Math.max(container.clientHeight, 300);
+      cachedViewportW = w;
+      cachedViewportH = h;
 
       camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
       setCameraPreset('iso', true);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.25 : 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = isMobileDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
 
@@ -1220,8 +1390,8 @@
       sunLight = new THREE.DirectionalLight(0xcbd5e1, 0.18);
       sunLight.position.set(10, 18, 9);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.mapSize.width = isMobileDevice ? 1024 : 2048;
+      sunLight.shadow.mapSize.height = isMobileDevice ? 1024 : 2048;
       sunLight.shadow.camera.near = 2;
       sunLight.shadow.camera.far = 42;
       sunLight.shadow.camera.left = -12;
@@ -1265,6 +1435,8 @@
       build3DHouse();
       applyDayNightLighting();
       syncAllRooms3D();
+      if (renderer && renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+      markSceneDirty();
       bind3DControls(container);
 
       window.addEventListener('resize', handleResize3D);
@@ -1390,23 +1562,24 @@
             wallGlowMeshes.push(panel);
           }
 
-          // Luminarias (plafón normal u ojos de buey empotrados) + SpotLight + PointLight de relleno
+          // Luminarias (plafón normal u ojos de buey empotrados) + luces optimizadas para móvil
           const fixtures = [];
           const spots = [];
           const pointLights = [];
           const cones = [];
           const isRecessed = zone.fixtureType === 'recessed';
+          const mobileLightMode = Boolean(window._isMobile3D);
 
           zone.positions.forEach(([lx, lz]) => {
             // Plafón / Ojo de buey
             const fixtureGroup = new THREE.Group();
             fixtureGroup.position.set(lx, WALL_HEIGHT - 0.04, lz);
 
-            const ringGeo = new THREE.CylinderGeometry(isRecessed ? 0.08 : 0.21, isRecessed ? 0.08 : 0.21, 0.025, 24);
+            const ringGeo = new THREE.CylinderGeometry(isRecessed ? 0.08 : 0.21, isRecessed ? 0.08 : 0.21, 0.025, mobileLightMode ? 14 : 24);
             const ringMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.2 });
             fixtureGroup.add(new THREE.Mesh(ringGeo, ringMat));
 
-            const bulbGeo = new THREE.CylinderGeometry(isRecessed ? 0.058 : 0.175, isRecessed ? 0.058 : 0.175, 0.032, 24);
+            const bulbGeo = new THREE.CylinderGeometry(isRecessed ? 0.058 : 0.175, isRecessed ? 0.058 : 0.175, 0.032, mobileLightMode ? 14 : 24);
             const bulbMat = new THREE.MeshStandardMaterial({
               color: 0xf8fafc,
               emissive: 0xffd27a,
@@ -1419,24 +1592,26 @@
             houseGroup.add(fixtureGroup);
             fixtures.push(bulbMat);
 
-            // SpotLight amplio que baña toda la habitación con claridad
-            const spot = new THREE.SpotLight(0xffe9bd, 0, 7.8, zone.spotAngle || 0.78, 0.85, 1.2);
-            spot.position.set(lx, WALL_HEIGHT - 0.06, lz);
-            const target = new THREE.Object3D();
-            target.position.set(lx, 0, lz);
-            houseGroup.add(target);
-            spot.target = target;
-            houseGroup.add(spot);
-            spots.push(spot);
+            if (!mobileLightMode) {
+              // SpotLight amplio que baña toda la habitación con claridad (escritorio)
+              const spot = new THREE.SpotLight(0xffe9bd, 0, 7.8, zone.spotAngle || 0.78, 0.85, 1.2);
+              spot.position.set(lx, WALL_HEIGHT - 0.06, lz);
+              const target = new THREE.Object3D();
+              target.position.set(lx, 0, lz);
+              houseGroup.add(target);
+              spot.target = target;
+              houseGroup.add(spot);
+              spots.push(spot);
 
-            // PointLight de relleno para iluminar paredes altas y muebles de toda la estancia
-            const ptLight = new THREE.PointLight(0xffe6b0, 0, 5.2, 1.8);
-            ptLight.position.set(lx, WALL_HEIGHT - 0.45, lz);
-            houseGroup.add(ptLight);
-            pointLights.push(ptLight);
+              // PointLight de relleno para iluminar paredes altas y muebles de toda la estancia
+              const ptLight = new THREE.PointLight(0xffe6b0, 0, 5.2, 1.8);
+              ptLight.position.set(lx, WALL_HEIGHT - 0.45, lz);
+              houseGroup.add(ptLight);
+              pointLights.push(ptLight);
+            }
 
             // Cono volumétrico suave
-            const coneGeo = new THREE.ConeGeometry(zone.coneRadius || 1.25, WALL_HEIGHT - 0.08, 24, 1, true);
+            const coneGeo = new THREE.ConeGeometry(zone.coneRadius || 1.25, WALL_HEIGHT - 0.08, mobileLightMode ? 14 : 24, 1, true);
             const coneMat = new THREE.MeshBasicMaterial({
               color: 0xffdfa0,
               transparent: true,
@@ -1450,6 +1625,18 @@
             houseGroup.add(coneMesh);
             cones.push(coneMat);
           });
+
+          // En móvil: 1 PointLight centrado por zona (reduce de 20 a 8 luces PBR en GPU sin perder luminosidad)
+          if (mobileLightMode && zone.positions.length > 0) {
+            let sumX = 0, sumZ = 0;
+            zone.positions.forEach(([lx, lz]) => { sumX += lx; sumZ += lz; });
+            const cx = sumX / zone.positions.length;
+            const cz = sumZ / zone.positions.length;
+            const ptLight = new THREE.PointLight(0xffe6b0, 0, 7.2, 1.45);
+            ptLight.position.set(cx, WALL_HEIGHT - 0.38, cz);
+            houseGroup.add(ptLight);
+            pointLights.push(ptLight);
+          }
 
           zones3D[zone.id] = {
             zone,
@@ -2564,7 +2751,9 @@
 
           const numFixtures = Math.max(1, zObj.spots.length);
           const spotIntensity = level > 0 ? (3.6 * level) / Math.sqrt(numFixtures) : 0;
-          const ptIntensity = level > 0 ? (1.75 * level) / Math.sqrt(numFixtures) : 0;
+          const ptIntensity = zObj.spots.length === 0
+            ? (level > 0 ? 3.25 * level : 0)
+            : (level > 0 ? (1.75 * level) / Math.sqrt(numFixtures) : 0);
 
           zObj.spots.forEach(spot => {
             spot.color.setHex(lightHex);
@@ -2674,6 +2863,7 @@
           }
         }
       });
+      markSceneDirty();
     }
 
     // Iluminación Día / Noche (tenue por defecto para que cada habitación encendida destaque con fuerza)
@@ -2719,61 +2909,104 @@
         if (iconEl) iconEl.textContent = '☀️';
         if (labelEl) labelEl.textContent = 'Día';
       }
+      if (renderer && renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+      markSceneDirty();
+    }
+
+    // Variables reutilizables de rendimiento (cero asignaciones por frame)
+    let sceneDirty = true;
+    let lastAnimTime = 0;
+    let cachedViewportW = 300;
+    let cachedViewportH = 300;
+    const _tmpCamToCenter = new THREE.Vector3();
+    const _tmpCamDir = new THREE.Vector3();
+    const _tmpCamToWall = new THREE.Vector3();
+    const _tmpProjVec = new THREE.Vector3();
+
+    function markSceneDirty() {
+      sceneDirty = true;
     }
 
     // Reduce progresivamente la opacidad de las paredes delanteras al bajar la cámara 3D
     function updateWallCutawayOpacity() {
-      if (!camera || wallSegments3D.length === 0) return;
+      if (!camera || wallSegments3D.length === 0) return false;
 
       // Cuando camState.phi supera 0.85 rad (~49° desde la vertical), empieza el aclarado suave
       const lowAngleFactor = Math.max(0, Math.min(1, (camState.phi - 0.85) / 0.52));
 
-      const camToCenter = new THREE.Vector3().subVectors(camState.lookAt, camera.position);
-      const camDist = camToCenter.length();
-      if (camDist < 0.01) return;
-      const camDir = camToCenter.clone().normalize();
+      _tmpCamToCenter.subVectors(camState.lookAt, camera.position);
+      const camDist = _tmpCamToCenter.length();
+      if (camDist < 0.01) return false;
+      _tmpCamDir.copy(_tmpCamToCenter).divideScalar(camDist);
 
-      wallSegments3D.forEach(seg => {
+      let anyChanged = false;
+      for (let i = 0; i < wallSegments3D.length; i++) {
+        const seg = wallSegments3D[i];
         let targetOpacity = 1.0;
 
         if (lowAngleFactor > 0.01) {
-          const camToWall = new THREE.Vector3().subVectors(seg.mid, camera.position);
-          const projDist = camToWall.dot(camDir);
-          // Si el muro está más cerca de la cámara que el centro de la casa, se aclara mucho más
+          _tmpCamToWall.subVectors(seg.mid, camera.position);
+          const projDist = _tmpCamToWall.dot(_tmpCamDir);
           const frontness = Math.max(0, Math.min(1, (camDist - projDist + 1.5) / 6.5));
           const minOpacity = seg.isExterior ? 0.16 : 0.24;
           targetOpacity = 1 - lowAngleFactor * (0.28 + 0.72 * frontness) * (1 - minOpacity);
         }
 
-        seg.materials.forEach(mat => {
-          mat.opacity += (targetOpacity - mat.opacity) * 0.16;
-          mat.depthWrite = mat.opacity > 0.62;
-        });
-      });
+        const mats = seg.materials;
+        for (let j = 0; j < mats.length; j++) {
+          const mat = mats[j];
+          const diff = targetOpacity - mat.opacity;
+          if (Math.abs(diff) > 0.0025) {
+            mat.opacity += diff * 0.22;
+            mat.depthWrite = mat.opacity > 0.62;
+            anyChanged = true;
+          } else if (mat.opacity !== targetOpacity) {
+            mat.opacity = targetOpacity;
+            mat.depthWrite = mat.opacity > 0.62;
+            anyChanged = true;
+          }
+        }
+      }
+      return anyChanged;
     }
 
-    // Posiciona la cámara orbital esférica alrededor del plano
-    function updateCameraPosition(immediate = false) {
-      if (!camera) return;
+    // Posiciona la cámara orbital esférica alrededor del plano (interpolación fluida independiente de FPS)
+    function updateCameraPosition(immediate = false, dt = 0.016) {
+      if (!camera) return false;
       if (!camState.lookAt) camState.lookAt = new THREE.Vector3(0, 0.5, 0);
 
+      let moved = immediate;
       if (immediate) {
         camState.theta = camState.targetTheta;
         camState.phi = camState.targetPhi;
         camState.radius = camState.targetRadius;
       } else {
-        camState.theta += (camState.targetTheta - camState.theta) * 0.12;
-        camState.phi += (camState.targetPhi - camState.phi) * 0.12;
-        camState.radius += (camState.targetRadius - camState.radius) * 0.12;
+        const dTheta = camState.targetTheta - camState.theta;
+        const dPhi = camState.targetPhi - camState.phi;
+        const dRadius = camState.targetRadius - camState.radius;
+        if (Math.abs(dTheta) > 0.0004 || Math.abs(dPhi) > 0.0004 || Math.abs(dRadius) > 0.002) {
+          const alpha = 1 - Math.pow(1e-7, Math.min(Math.max(dt, 0.004), 0.05));
+          camState.theta += dTheta * alpha;
+          camState.phi += dPhi * alpha;
+          camState.radius += dRadius * alpha;
+          moved = true;
+        } else if (dTheta !== 0 || dPhi !== 0 || dRadius !== 0) {
+          camState.theta = camState.targetTheta;
+          camState.phi = camState.targetPhi;
+          camState.radius = camState.targetRadius;
+          moved = true;
+        }
       }
 
-      const sinPhi = Math.sin(camState.phi);
-      const x = camState.lookAt.x + camState.radius * sinPhi * Math.sin(camState.theta);
-      const y = camState.lookAt.y + camState.radius * Math.cos(camState.phi);
-      const z = camState.lookAt.z + camState.radius * sinPhi * Math.cos(camState.theta);
-
-      camera.position.set(x, y, z);
-      camera.lookAt(camState.lookAt);
+      if (moved) {
+        const sinPhi = Math.sin(camState.phi);
+        const x = camState.lookAt.x + camState.radius * sinPhi * Math.sin(camState.theta);
+        const y = camState.lookAt.y + camState.radius * Math.cos(camState.phi);
+        const z = camState.lookAt.z + camState.radius * sinPhi * Math.cos(camState.theta);
+        camera.position.set(x, y, z);
+        camera.lookAt(camState.lookAt);
+      }
+      return moved;
     }
 
     function getResponsiveCameraScale() {
@@ -2800,10 +3033,12 @@
         camState.targetRadius = 14.2 * sc;
       }
       if (immediate) updateCameraPosition(true);
+      markSceneDirty();
     }
 
     function zoomCamera(delta) {
       camState.targetRadius = Math.max(7.2, Math.min(32, camState.targetRadius + delta));
+      markSceneDirty();
     }
 
     // Gestión de ratón, rueda, gestos táctiles y raycasting para clicar estancias / A/C
@@ -2831,6 +3066,7 @@
         camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.007));
         camState.lastX = e.clientX;
         camState.lastY = e.clientY;
+        markSceneDirty();
       });
 
       window.addEventListener('mouseup', e => {
@@ -2850,7 +3086,7 @@
         zoomCamera(e.deltaY > 0 ? 1.15 : -1.15);
       }, { passive: false });
 
-      // Soporte táctil fiable (evita el doble disparo sintético touchend + mouseup que apagaba la luz al instante)
+      // Soporte táctil fluido sin lag ni conflictos de scroll en móvil
       container.addEventListener('touchstart', e => {
         lastTouchInteraction = Date.now();
         if (e.touches.length === 1) {
@@ -2874,29 +3110,32 @@
       container.addEventListener('touchmove', e => {
         lastTouchInteraction = Date.now();
         if (e.touches.length === 1 && camState.isDragging) {
+          if (e.cancelable) e.preventDefault();
           const t = e.touches[0];
           const dx = t.clientX - camState.lastX;
           const dy = t.clientY - camState.lastY;
-          if (Math.hypot(t.clientX - camState.downX, t.clientY - camState.downY) > 14) {
+          if (!camState.pointerMoved && Math.hypot(t.clientX - camState.downX, t.clientY - camState.downY) > 9) {
             camState.pointerMoved = true;
           }
           if (camState.pointerMoved) {
-            camState.targetTheta -= dx * 0.009;
-            camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.008));
+            camState.targetTheta -= dx * 0.0095;
+            camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.0085));
+            markSceneDirty();
           }
           camState.lastX = t.clientX;
           camState.lastY = t.clientY;
         } else if (e.touches.length === 2) {
+          if (e.cancelable) e.preventDefault();
           const dist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
           if (camState.pinchDist > 0) {
-            zoomCamera((camState.pinchDist - dist) * 0.035);
+            zoomCamera((camState.pinchDist - dist) * 0.038);
           }
           camState.pinchDist = dist;
         }
-      }, { passive: true });
+      }, { passive: false });
 
       container.addEventListener('touchend', e => {
         lastTouchInteraction = Date.now();
@@ -2942,31 +3181,38 @@
       if (!container || !camera || !renderer) return;
       const w = Math.max(container.clientWidth, 260);
       const h = Math.max(container.clientHeight, 260);
+      cachedViewportW = w;
+      cachedViewportH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      markSceneDirty();
     }
 
-    // Proyecta un punto 3D de la casa a coordenadas 2D de pantalla
+    // Proyecta un punto 3D de la casa a coordenadas 2D de pantalla (sin reservar memoria)
     function projectToScreen(x, y, z, width, height) {
-      const vec = new THREE.Vector3(x + HOUSE_OFFSET_X, y, z + HOUSE_OFFSET_Z);
-      vec.project(camera);
-      if (vec.z > 1) return null;
+      _tmpProjVec.set(x + HOUSE_OFFSET_X, y, z + HOUSE_OFFSET_Z);
+      _tmpProjVec.project(camera);
+      if (_tmpProjVec.z > 1) return null;
       return {
-        x: (vec.x * 0.5 + 0.5) * width,
-        y: (-vec.y * 0.5 + 0.5) * height
+        x: (_tmpProjVec.x * 0.5 + 0.5) * width,
+        y: (-_tmpProjVec.y * 0.5 + 0.5) * height
       };
     }
 
-    // Actualiza etiquetas flotantes clicables (sin recrear el DOM cada frame para no perder clics)
+    // Actualiza etiquetas flotantes clicables con transform GPU (sin layout thrashing ni backdrop-blur lento en móvil)
     function updateFloatingLabels() {
       const overlay = document.getElementById('labelsOverlay');
-      const acOverlay = document.getElementById('acLabelsOverlay');
-      const wrapper = document.getElementById('viewport3DWrapper');
-      if (!overlay || !acOverlay || !wrapper || !camera) return;
+      if (!overlay || !camera) return;
 
-      const w = wrapper.clientWidth;
-      const h = wrapper.clientHeight;
+      if (!state.showLabels) {
+        if (overlay.style.display !== 'none') overlay.style.display = 'none';
+        return;
+      }
+      if (overlay.style.display === 'none') overlay.style.display = '';
+
+      const w = cachedViewportW;
+      const h = cachedViewportH;
 
       // 1) Etiquetas de habitaciones y zonas de luz
       const items = [];
@@ -3011,7 +3257,10 @@
         if (!btn) {
           btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md transition-colors shadow-lg whitespace-nowrap flex items-center gap-1.5 cursor-pointer';
+          btn.style.left = '0px';
+          btn.style.top = '0px';
+          btn.style.willChange = 'transform';
+          btn.className = 'pointer-events-auto absolute px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors shadow-lg whitespace-nowrap flex items-center gap-1.5 cursor-pointer';
           btn.addEventListener('mousedown', e => e.stopPropagation());
           btn.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
           btn.addEventListener('click', e => {
@@ -3022,32 +3271,26 @@
           labelDomMap.set(item.key, btn);
         }
 
-        if (!state.showLabels) {
-          btn.style.display = 'none';
-          return;
-        }
-
         const pos = projectToScreen(item.x, item.y, item.z, w, h);
         if (!pos || pos.x < -40 || pos.x > w + 40 || pos.y < -20 || pos.y > h + 20) {
-          btn.style.display = 'none';
+          if (btn.style.display !== 'none') btn.style.display = 'none';
           return;
         }
 
-        btn.style.display = 'flex';
-        btn.style.left = `${pos.x.toFixed(1)}px`;
-        btn.style.top = `${pos.y.toFixed(1)}px`;
+        if (btn.style.display !== 'flex') btn.style.display = 'flex';
+        btn.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
 
         const isSel = state.selectedRoomId === item.roomId && (!item.dimmable || state.selectedZoneId === item.zoneId);
-        const stateSig = `${item.lit}-${isSel}-${item.dimmable ? item.brightness : ''}`;
+        const stateSig = `${item.lit}-${isSel}-${item.dimmable ? item.brightness : ''}-${item.label}`;
         if (btn.dataset.sig !== stateSig) {
           btn.dataset.sig = stateSig;
           const borderCls = isSel
             ? 'border-sky-400 ring-2 ring-sky-400/35'
             : (item.lit ? 'border-amber-400/70' : 'border-slate-700/80');
           const bgCls = item.lit
-            ? 'bg-amber-500/25 text-amber-100 hover:bg-amber-500/35'
-            : 'bg-slate-900/80 text-slate-200 hover:bg-slate-800/90';
-          btn.className = `pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md transition-colors shadow-lg whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${borderCls} ${bgCls}`;
+            ? 'bg-amber-950/90 text-amber-100 hover:bg-amber-900/95'
+            : 'bg-slate-900/92 text-slate-200 hover:bg-slate-800/95';
+          btn.className = `pointer-events-auto absolute px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors shadow-lg whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${borderCls} ${bgCls}`;
           const pct = item.dimmable && item.lit ? ` <span class="text-amber-300 text-[10px]">${item.brightness}%</span>` : '';
           btn.innerHTML = `<span>${item.lit ? '💡' : '○'}</span><span>${item.label}</span>${pct}`;
         }
@@ -3060,33 +3303,48 @@
         }
       });
 
-      // 2) El icono de nieve del Aire Acondicionado está integrado directamente en el plano 3D
-      // (sin botón HTML flotante que se mueva al rotar la cámara)
-      acLabelDomMap.forEach((el, k) => {
-        el.remove();
-        acLabelDomMap.delete(k);
-      });
+      if (acLabelDomMap.size > 0) {
+        acLabelDomMap.forEach((el, k) => {
+          el.remove();
+          acLabelDomMap.delete(k);
+        });
+      }
     }
 
-    // Bucle principal de animación 60 FPS (cámara suave, transparencia muros y partículas A/C)
+    // Bucle principal de animación optimizado (render bajo demanda + 60 FPS fluidos en móvil)
     function animate3D(time) {
       requestAnimationFrame(animate3D);
       if (!renderer || !scene || !camera) return;
 
-      updateCameraPosition(false);
-      updateWallCutawayOpacity();
+      const viewControlEl = document.getElementById('viewControl');
+      if (viewControlEl && viewControlEl.classList.contains('hidden')) {
+        lastAnimTime = time || 0;
+        return;
+      }
+
+      const now = time || 0;
+      const dt = lastAnimTime ? (now - lastAnimTime) * 0.001 : 0.016;
+      lastAnimTime = now;
+
+      const camMoved = updateCameraPosition(false, dt);
+      const wallsChanged = updateWallCutawayOpacity();
 
       // Animación de partículas de Aire Acondicionado según velocidad del ventilador
-      const t = (time || 0) * 0.001;
+      const t = now * 0.001;
       const speedMap = { '1': 0.45, '2': 0.78, '3': 1.12, '4': 1.50, low: 0.45, medium: 0.78, auto: 0.78, high: 1.50 };
+      let hasActiveAC = false;
 
-      state.rooms.forEach(room => {
-        if (!room.hasAC || !room.acOn) return;
+      for (let i = 0; i < state.rooms.length; i++) {
+        const room = state.rooms[i];
+        if (!room.hasAC || !room.acOn) continue;
         const obj = room3D[room.id];
-        if (!obj || !obj.acObj) return;
+        if (!obj || !obj.acObj) continue;
+        hasActiveAC = true;
 
         const speed = speedMap[room.acFanSpeed] || 0.85;
-        obj.acObj.particles.forEach(p => {
+        const parts = obj.acObj.particles;
+        for (let j = 0; j < parts.length; j++) {
+          const p = parts[j];
           const prog = (p.userData.phase + t * speed) % 1;
           p.position.x = p.userData.laneX * (1 + prog * 1.4);
           p.position.y = -0.10 - prog * 1.05;
@@ -3094,11 +3352,14 @@
           p.material.opacity = Math.sin(prog * Math.PI) * 0.65;
           const sc = 0.7 + prog * 0.65;
           p.scale.set(sc, sc, sc);
-        });
-      });
+        }
+      }
 
-      renderer.render(scene, camera);
-      updateFloatingLabels();
+      if (sceneDirty || camMoved || wallsChanged || hasActiveAC) {
+        renderer.render(scene, camera);
+        updateFloatingLabels();
+        sceneDirty = false;
+      }
     }
 
     // =========================================================================
@@ -3440,6 +3701,18 @@
           sendTuyaDevicesCommand(room.heaterTuyaIds, { on: turnOn });
         }
       });
+      (state.customSmartLifeDevices || []).forEach(dev => {
+        if (dev.on !== turnOn) {
+          dev.on = turnOn;
+          sendCustomSmartLifeState(dev);
+        }
+      });
+      (state.customAlexaDevices || []).forEach(dev => {
+        if (dev.on !== turnOn) {
+          dev.on = turnOn;
+          triggerCustomAlexaWebhook(dev, turnOn);
+        }
+      });
       state.showFloatingDimmer = false;
       saveState();
       syncAllRooms3D();
@@ -3450,7 +3723,8 @@
       const anyLightOn = getAllLightZones().some(i => i.zone.lightOn);
       const anyACOn = state.rooms.some(r => r.hasAC && r.acOn);
       const anyHeaterOn = state.rooms.some(r => r.hasHeater && r.heaterOn);
-      if (anyLightOn || anyACOn || anyHeaterOn) {
+      const anyCustomOn = (state.customSmartLifeDevices || []).some(d => d.on) || (state.customAlexaDevices || []).some(d => d.on);
+      if (anyLightOn || anyACOn || anyHeaterOn || anyCustomOn) {
         setAllDevices(false);
       } else {
         toggleAllLights();
@@ -3812,7 +4086,7 @@
     }
 
     function updateAppPin(val) {
-      state.appPin = (val || '').trim();
+      persistAppPin(val);
       saveState();
     }
 
@@ -3875,12 +4149,12 @@
           }
           return;
         }
-        state.appPin = candidate;
+        persistAppPin(candidate);
         saveState();
         const pinInput = document.getElementById('appPinInput');
         if (pinInput) pinInput.value = candidate;
         closePinModal();
-        showToast('🔓 Acceso desbloqueado');
+        showToast('🔓 Clave guardada en este navegador');
 
         const action = pendingTuyaAction;
         pendingTuyaAction = null;
@@ -3899,6 +4173,10 @@
       }
     }
 
+    let lastTuyaCommandAt = 0;
+    let tuyaLiveSyncInFlight = false;
+    let tuyaLiveSyncTimer = null;
+
     function updateZoneTuyaIds(roomId, zoneId, val) {
       const room = getRoomById(roomId);
       if (!room) return;
@@ -3906,6 +4184,7 @@
       if (!zone) return;
       zone.tuyaIds = (val || '').trim();
       saveState();
+      renderWebhooksConfig();
     }
 
     function updateHeaterTuyaIds(roomId, val) {
@@ -3913,6 +4192,205 @@
       if (!room) return;
       room.heaterTuyaIds = (val || '').trim();
       saveState();
+      renderWebhooksConfig();
+    }
+
+    // Gestión de dispositivos personalizados (Smart Life + Alexa / Voice Monkey / Tapo / BroadLink)
+    const ADD_DEV_ICONS = ['💡', '🔌', '🔥', '❄️', '📺', '🎄', '💨', '🔊', '☕', '🤖'];
+    let addDeviceType = 'smartlife';
+    let addDeviceIcon = '🔌';
+
+    function renderAddDeviceIconPicker() {
+      const wrap = document.getElementById('addDevIconPicker');
+      if (!wrap) return;
+      wrap.innerHTML = ADD_DEV_ICONS.map(ic => `
+        <button type="button" onclick="addDeviceIcon='${ic}'; renderAddDeviceIconPicker();"
+          class="w-9 h-9 rounded-xl border text-base flex items-center justify-center transition-all ${
+            addDeviceIcon === ic
+              ? 'bg-sky-500/20 border-sky-400 ring-2 ring-sky-400/30 scale-105'
+              : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+          }">${ic}</button>
+      `).join('');
+    }
+
+    function setAddDeviceType(type) {
+      addDeviceType = type === 'alexa' ? 'alexa' : 'smartlife';
+      const tabSL = document.getElementById('addDevTabSmartLife');
+      const tabAX = document.getElementById('addDevTabAlexa');
+      const fieldsSL = document.getElementById('addDevSmartLifeFields');
+      const fieldsAX = document.getElementById('addDevAlexaFields');
+      const titleEl = document.getElementById('addDeviceModalTitle');
+
+      if (addDeviceType === 'smartlife') {
+        if (tabSL) tabSL.className = 'py-2 rounded-lg text-xs font-bold transition-colors bg-emerald-500 text-slate-950';
+        if (tabAX) tabAX.className = 'py-2 rounded-lg text-xs font-bold transition-colors text-slate-300 hover:text-white';
+        if (fieldsSL) fieldsSL.classList.remove('hidden');
+        if (fieldsAX) fieldsAX.classList.add('hidden');
+        if (titleEl) titleEl.textContent = 'Añadir dispositivo Smart Life';
+      } else {
+        if (tabSL) tabSL.className = 'py-2 rounded-lg text-xs font-bold transition-colors text-slate-300 hover:text-white';
+        if (tabAX) tabAX.className = 'py-2 rounded-lg text-xs font-bold transition-colors bg-sky-500 text-slate-950';
+        if (fieldsSL) fieldsSL.classList.add('hidden');
+        if (fieldsAX) fieldsAX.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'Añadir dispositivo Alexa / Tapo';
+      }
+    }
+
+    function openAddDeviceModal(type = 'smartlife') {
+      const modal = document.getElementById('addDeviceModal');
+      if (!modal) return;
+      document.getElementById('addDevNameInput').value = '';
+      document.getElementById('addDevTuyaIdsInput').value = '';
+      document.getElementById('addDevDimmableCheck').checked = false;
+      document.getElementById('addDevTunableCheck').checked = false;
+      document.getElementById('addDevOnUrlInput').value = '';
+      document.getElementById('addDevOffUrlInput').value = '';
+      addDeviceIcon = type === 'alexa' ? '🔌' : '💡';
+      setAddDeviceType(type);
+      renderAddDeviceIconPicker();
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('addDevNameInput').focus(), 30);
+    }
+
+    function closeAddDeviceModal() {
+      const modal = document.getElementById('addDeviceModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveNewDeviceModal() {
+      const name = (document.getElementById('addDevNameInput').value || '').trim();
+      if (!name) return;
+
+      if (addDeviceType === 'smartlife') {
+        const tuyaIds = (document.getElementById('addDevTuyaIdsInput').value || '').trim();
+        const dimmable = document.getElementById('addDevDimmableCheck').checked;
+        const tunableWhite = document.getElementById('addDevTunableCheck').checked;
+        state.customSmartLifeDevices.push({
+          id: 'sl_' + Date.now(),
+          name,
+          icon: addDeviceIcon,
+          tuyaIds,
+          dimmable,
+          tunableWhite,
+          on: false,
+          brightness: 80,
+          colorTemp: 25
+        });
+        showToast(`⚡ ${name} añadido a Smart Life`);
+      } else {
+        const onUrl = (document.getElementById('addDevOnUrlInput').value || '').trim();
+        const offUrl = (document.getElementById('addDevOffUrlInput').value || '').trim();
+        state.customAlexaDevices.push({
+          id: 'ax_' + Date.now(),
+          name,
+          icon: addDeviceIcon,
+          onUrl,
+          offUrl,
+          on: false
+        });
+        showToast(`🗣️ ${name} añadido a Alexa / Tapo`);
+      }
+
+      saveState();
+      closeAddDeviceModal();
+      renderWebhooksConfig();
+      renderAllUI();
+      if (addDeviceType === 'smartlife' && !state.simulationMode) {
+        syncTuyaStatusSilently();
+      }
+    }
+
+    function updateCustomSmartLifeField(devId, field, val) {
+      const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      dev[field] = typeof val === 'boolean' ? val : String(val || '').trim();
+      saveState();
+      renderWebhooksConfig();
+      renderAllUI();
+    }
+
+    function deleteCustomSmartLifeDevice(devId) {
+      const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      state.customSmartLifeDevices = state.customSmartLifeDevices.filter(d => d.id !== devId);
+      saveState();
+      renderWebhooksConfig();
+      renderAllUI();
+      showToast(`🗑️ ${dev.name} eliminado`);
+    }
+
+    function updateCustomAlexaField(devId, field, val) {
+      const dev = (state.customAlexaDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      dev[field] = String(val || '').trim();
+      saveState();
+      renderWebhooksConfig();
+      renderAllUI();
+    }
+
+    function deleteCustomAlexaDevice(devId) {
+      const dev = (state.customAlexaDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      state.customAlexaDevices = state.customAlexaDevices.filter(d => d.id !== devId);
+      saveState();
+      renderWebhooksConfig();
+      renderAllUI();
+      showToast(`🗑️ ${dev.name} eliminado`);
+    }
+
+    function sendCustomSmartLifeState(dev) {
+      if (!dev || !dev.tuyaIds) return;
+      const payload = { on: Boolean(dev.on) };
+      if (dev.on) {
+        if (dev.dimmable) payload.brightness = dev.brightness;
+        if (dev.tunableWhite) payload.colorTemp = typeof dev.colorTemp === 'number' ? dev.colorTemp : 25;
+      }
+      sendTuyaDevicesCommand(dev.tuyaIds, payload);
+    }
+
+    function toggleCustomSmartLifeDevice(devId) {
+      const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      dev.on = !dev.on;
+      sendCustomSmartLifeState(dev);
+      saveState();
+      renderAllUI();
+    }
+
+    function adjustCustomSmartLife(devId, field, val) {
+      const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      dev[field] = Number(val);
+      dev.on = true;
+      if (field === 'brightness') {
+        const lbl = document.getElementById(`customBrightVal_${dev.id}`);
+        if (lbl) lbl.textContent = `${dev.brightness}%`;
+      }
+      saveState();
+      const key = `custom_${dev.id}`;
+      clearTimeout(tuyaDebounceTimers.get(key));
+      tuyaDebounceTimers.set(key, setTimeout(() => {
+        sendCustomSmartLifeState(dev);
+      }, 160));
+    }
+
+    async function triggerCustomAlexaWebhook(dev, turnOn) {
+      const url = turnOn ? (dev.onUrl || '') : (dev.offUrl || '');
+      if (state.simulationMode || !url) return;
+      try {
+        await fetch(url, { method: 'GET', mode: 'no-cors' });
+      } catch (err) {
+        console.warn('Error llamando webhook Alexa personalizado:', err.message);
+      }
+    }
+
+    function toggleCustomAlexaDevice(devId, forceState = null) {
+      const dev = (state.customAlexaDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      dev.on = typeof forceState === 'boolean' ? forceState : !dev.on;
+      triggerCustomAlexaWebhook(dev, dev.on);
+      saveState();
+      renderAllUI();
     }
 
     async function sendTuyaDevicesCommand(idsStr, payload) {
@@ -3921,6 +4399,7 @@
       const url = (state.tuyaBridgeUrl || '').trim();
       if (!ids.length || !url) return;
 
+      lastTuyaCommandAt = Date.now();
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -3959,6 +4438,108 @@
       }, 160));
     }
 
+    function collectAllTuyaIds() {
+      const allIds = new Set();
+      state.rooms.forEach(r => {
+        r.lightZones.forEach(z => parseTuyaIds(z.tuyaIds).forEach(id => allIds.add(id)));
+        if (r.hasHeater) parseTuyaIds(r.heaterTuyaIds).forEach(id => allIds.add(id));
+      });
+      (state.customSmartLifeDevices || []).forEach(dev => {
+        parseTuyaIds(dev.tuyaIds).forEach(id => allIds.add(id));
+      });
+      return Array.from(allIds);
+    }
+
+    function applyTuyaStatusResults(results) {
+      const byId = new Map(results.filter(x => x.ok).map(x => [x.id, x]));
+      let syncedCount = 0;
+      let changed = false;
+
+      state.rooms.forEach(r => {
+        r.lightZones.forEach(z => {
+          const firstOnline = parseTuyaIds(z.tuyaIds).map(id => byId.get(id)).find(Boolean);
+          if (firstOnline) {
+            const nextOn = Boolean(firstOnline.on);
+            if (z.lightOn !== nextOn) { z.lightOn = nextOn; changed = true; }
+            if (z.dimmable && typeof firstOnline.brightness === 'number' && z.brightness !== firstOnline.brightness) {
+              z.brightness = firstOnline.brightness; changed = true;
+            }
+            if (z.tunableWhite && typeof firstOnline.colorTemp === 'number' && z.colorTemp !== firstOnline.colorTemp) {
+              z.colorTemp = firstOnline.colorTemp; changed = true;
+            }
+            syncedCount++;
+          }
+        });
+        if (r.hasHeater) {
+          const hOnline = parseTuyaIds(r.heaterTuyaIds).map(id => byId.get(id)).find(Boolean);
+          if (hOnline) {
+            const nextOn = Boolean(hOnline.on);
+            if (r.heaterOn !== nextOn) { r.heaterOn = nextOn; changed = true; }
+            syncedCount++;
+          }
+        }
+      });
+
+      (state.customSmartLifeDevices || []).forEach(dev => {
+        const dOnline = parseTuyaIds(dev.tuyaIds).map(id => byId.get(id)).find(Boolean);
+        if (dOnline) {
+          const nextOn = Boolean(dOnline.on);
+          if (dev.on !== nextOn) { dev.on = nextOn; changed = true; }
+          if (dev.dimmable && typeof dOnline.brightness === 'number' && dev.brightness !== dOnline.brightness) {
+            dev.brightness = dOnline.brightness; changed = true;
+          }
+          if (dev.tunableWhite && typeof dOnline.colorTemp === 'number' && dev.colorTemp !== dOnline.colorTemp) {
+            dev.colorTemp = dOnline.colorTemp; changed = true;
+          }
+          syncedCount++;
+        }
+      });
+
+      return { syncedCount, changed };
+    }
+
+    // Sincronización automática silenciosa cada 5 s (móvil <-> tablet <-> PC sin Firebase)
+    async function syncTuyaStatusSilently() {
+      if (state.simulationMode || document.hidden || tuyaLiveSyncInFlight) return;
+      if (Date.now() - lastTuyaCommandAt < 3500) return;
+      const url = (state.tuyaBridgeUrl || '').trim();
+      const ids = collectAllTuyaIds();
+      if (!url || ids.length === 0) return;
+
+      tuyaLiveSyncInFlight = true;
+      try {
+        const stRes = await fetch(`${url}?action=status&ids=${encodeURIComponent(ids.join(','))}`, {
+          headers: getTuyaHeaders(false)
+        });
+        if (!stRes.ok) return;
+        const stJson = await stRes.json();
+        if (stJson && stJson.ok && Array.isArray(stJson.results)) {
+          // Si el usuario tocó una luz mientras viajaba la petición, no sobrescribimos
+          if (Date.now() - lastTuyaCommandAt < 3500) return;
+          const { changed } = applyTuyaStatusResults(stJson.results);
+          if (changed) {
+            saveState();
+            syncAllRooms3D();
+            renderAllUI();
+          }
+        }
+      } catch (err) {
+        // Silencioso para no molestar en segundo plano
+      } finally {
+        tuyaLiveSyncInFlight = false;
+      }
+    }
+
+    function startLiveSyncLoop() {
+      if (tuyaLiveSyncTimer) clearInterval(tuyaLiveSyncTimer);
+      tuyaLiveSyncTimer = setInterval(syncTuyaStatusSilently, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !state.simulationMode) {
+          syncTuyaStatusSilently();
+        }
+      });
+    }
+
     async function testAndSyncTuyaBridge(opts = {}) {
       const statusEl = document.getElementById('tuyaBridgeStatus');
       const url = (state.tuyaBridgeUrl || '').trim();
@@ -3982,39 +4563,16 @@
           throw new Error(healthJson.error || `HTTP ${healthRes.status}`);
         }
 
-        // Recoger todos los IDs configurados para sincronizar su estado real
-        const allIds = new Set();
-        state.rooms.forEach(r => {
-          r.lightZones.forEach(z => parseTuyaIds(z.tuyaIds).forEach(id => allIds.add(id)));
-          if (r.hasHeater) parseTuyaIds(r.heaterTuyaIds).forEach(id => allIds.add(id));
-        });
-
+        const allIds = collectAllTuyaIds();
         let syncedCount = 0;
-        if (allIds.size > 0) {
-          const stRes = await fetch(`${url}?action=status&ids=${encodeURIComponent(Array.from(allIds).join(','))}`, {
+        if (allIds.length > 0) {
+          const stRes = await fetch(`${url}?action=status&ids=${encodeURIComponent(allIds.join(','))}`, {
             headers: getTuyaHeaders(false)
           });
           const stJson = await stRes.json();
           if (stJson && stJson.ok && Array.isArray(stJson.results)) {
-            const byId = new Map(stJson.results.filter(x => x.ok).map(x => [x.id, x]));
-            state.rooms.forEach(r => {
-              r.lightZones.forEach(z => {
-                const firstOnline = parseTuyaIds(z.tuyaIds).map(id => byId.get(id)).find(Boolean);
-                if (firstOnline) {
-                  z.lightOn = Boolean(firstOnline.on);
-                  if (z.dimmable && typeof firstOnline.brightness === 'number') z.brightness = firstOnline.brightness;
-                  if (z.tunableWhite && typeof firstOnline.colorTemp === 'number') z.colorTemp = firstOnline.colorTemp;
-                  syncedCount++;
-                }
-              });
-              if (r.hasHeater) {
-                const hOnline = parseTuyaIds(r.heaterTuyaIds).map(id => byId.get(id)).find(Boolean);
-                if (hOnline) {
-                  r.heaterOn = Boolean(hOnline.on);
-                  syncedCount++;
-                }
-              }
-            });
+            const applied = applyTuyaStatusResults(stJson.results);
+            syncedCount = applied.syncedCount;
             saveState();
             syncAllRooms3D();
             renderAllUI();
@@ -4022,7 +4580,7 @@
         }
 
         if (statusEl) {
-          statusEl.innerHTML = `<span class="text-emerald-400 font-semibold">✅ ¡Conectado a Smart Life!</span> Estado sincronizado (${syncedCount} ${syncedCount === 1 ? 'dispositivo' : 'dispositivos'}). ${state.simulationMode ? 'Activa <strong>Modo Real</strong> arriba a la derecha para enviar órdenes.' : '<strong>Modo Real activo</strong>.'}`;
+          statusEl.innerHTML = `<span class="text-emerald-400 font-semibold">✅ ¡Conectado a Smart Life!</span> Estado sincronizado (${syncedCount} ${syncedCount === 1 ? 'dispositivo' : 'dispositivos'}) · Autosync activo cada 5 s.`;
         }
       } catch (err) {
         if (statusEl && !opts.silentOnError) {
@@ -4072,6 +4630,7 @@
       });
 
       if (tab === 'control') {
+        markSceneDirty();
         setTimeout(handleResize3D, 60);
       } else if (tab === 'rooms') {
         renderRoomsConfigGrid();
@@ -4093,9 +4652,10 @@
       const litCount = getAllLightZones().filter(i => i.zone.lightOn).length;
       const acCount = state.rooms.filter(r => r.hasAC && r.acOn).length;
       const heaterCount = state.rooms.filter(r => r.hasHeater && r.heaterOn).length;
+      const customOnCount = (state.customSmartLifeDevices || []).filter(d => d.on).length + (state.customAlexaDevices || []).filter(d => d.on).length;
       const summary = document.getElementById('summaryStats');
       if (summary) {
-        summary.textContent = `${litCount} ${litCount === 1 ? 'luz' : 'luces'} · ${acCount} A/C${heaterCount > 0 ? ` · 🔥 Estufa` : ''}`;
+        summary.textContent = `${litCount} ${litCount === 1 ? 'luz' : 'luces'} · ${acCount} A/C${heaterCount > 0 ? ' · 🔥 Estufa' : ''}${customOnCount > 0 ? ` · +${customOnCount}` : ''}`;
       }
 
       const badge = document.getElementById('statusBadge');
@@ -4127,7 +4687,7 @@
       // Actualizar botón unificado Apagar todo / Encender todo
       const masterBtn = document.getElementById('btnMasterPower');
       const masterLabel = document.getElementById('btnMasterPowerLabel');
-      const anyActive = (litCount + acCount + heaterCount) > 0;
+      const anyActive = (litCount + acCount + heaterCount + customOnCount) > 0;
       if (masterBtn && masterLabel) {
         if (anyActive) {
           masterLabel.textContent = 'Apagar todo';
@@ -4454,7 +5014,8 @@
       const litCount = allZones.filter(z => z.zone.lightOn).length;
       const acOnCount = state.rooms.filter(r => r.hasAC && r.acOn).length;
       const heaterOnCount = state.rooms.filter(r => r.hasHeater && r.heaterOn).length;
-      const totalActive = litCount + acOnCount + heaterOnCount;
+      const customOnCount = (state.customSmartLifeDevices || []).filter(d => d.on).length + (state.customAlexaDevices || []).filter(d => d.on).length;
+      const totalActive = litCount + acOnCount + heaterOnCount + customOnCount;
       const anyOn = totalActive > 0;
 
       const masterCls = anyOn
@@ -4706,6 +5267,87 @@
         `);
       });
 
+      // 4) Tarjetas de dispositivos extra añadidos en Conexión (Smart Life + Alexa / Tapo)
+      (state.customSmartLifeDevices || []).forEach(dev => {
+        const isOn = Boolean(dev.on);
+        const cardCls = isOn
+          ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
+          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+        const slidersHtml = (dev.dimmable || dev.tunableWhite) && isOn
+          ? `
+            <div class="mt-2 pt-2 border-t border-slate-950/15 space-y-2" onclick="event.stopPropagation()">
+              ${dev.dimmable ? `
+                <div>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/80 mb-0.5">
+                    <span>Intensidad</span>
+                    <span id="customBrightVal_${dev.id}" class="tabular-nums">${dev.brightness || 80}%</span>
+                  </div>
+                  <input type="range" min="5" max="100" step="1" value="${dev.brightness || 80}"
+                    oninput="adjustCustomSmartLife('${dev.id}', 'brightness', this.value)"
+                    class="w-full accent-slate-950 cursor-pointer h-1.5 bg-slate-950/20 rounded-lg" />
+                </div>
+              ` : ''}
+              ${dev.tunableWhite ? `
+                <div>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/85 mb-0.5">
+                    <span>Cálido</span>
+                    <span>Frío</span>
+                  </div>
+                  <input type="range" min="0" max="100" step="1" value="${typeof dev.colorTemp === 'number' ? dev.colorTemp : 25}"
+                    oninput="adjustCustomSmartLife('${dev.id}', 'colorTemp', this.value)"
+                    style="background: linear-gradient(90deg, #ea580c 0%, #fffbeb 50%, #0284c7 100%);"
+                    class="w-full accent-slate-950 cursor-pointer h-1.5 rounded-lg appearance-none border border-slate-950/15" />
+                </div>
+              ` : ''}
+            </div>
+          `
+          : '';
+
+        cards.push(`
+          <div role="button" tabindex="0"
+            onclick="toggleCustomSmartLifeDevice('${dev.id}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomSmartLifeDevice('${dev.id}');}"
+            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1 flex items-center gap-2">
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
+                  <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-emerald-400/80'}">Smart Life</span>
+                </div>
+                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
+              </div>
+              <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
+            </div>
+            ${slidersHtml}
+          </div>
+        `);
+      });
+
+      (state.customAlexaDevices || []).forEach(dev => {
+        const isOn = Boolean(dev.on);
+        const cardCls = isOn
+          ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
+          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+
+        cards.push(`
+          <div role="button" tabindex="0"
+            onclick="toggleCustomAlexaDevice('${dev.id}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomAlexaDevice('${dev.id}');}"
+            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1 flex items-center gap-2">
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
+                  <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-sky-400/80'}">Alexa / Tapo</span>
+                </div>
+                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
+              </div>
+              <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
+            </div>
+          </div>
+        `);
+      });
+
       grid.innerHTML = cards.join('');
     }
 
@@ -4716,16 +5358,59 @@
       if (pinInput) pinInput.value = state.appPin || '';
 
       const tuyaList = document.getElementById('tuyaDevicesConfigList');
+      let linkedSmartLifeCount = 0;
       if (tuyaList) {
         const items = [];
+
+        // 1) Dispositivos Smart Life personalizados (añadibles y borrables)
+        (state.customSmartLifeDevices || []).forEach(dev => {
+          if (dev.tuyaIds) linkedSmartLifeCount++;
+          items.push(`
+            <div class="bg-slate-950/85 border border-emerald-500/45 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span>${dev.icon || '🔌'}</span>
+                  <input type="text" value="${(dev.name || '').replace(/"/g, '&quot;')}"
+                    onchange="updateCustomSmartLifeField('${dev.id}', 'name', this.value)"
+                    class="bg-transparent text-xs font-bold text-white focus:outline-none focus:bg-slate-900 rounded px-1 py-0.5 min-w-0 flex-1" />
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0">Extra</span>
+                <button type="button" onclick="deleteCustomSmartLifeDevice('${dev.id}')" title="Borrar dispositivo"
+                  class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold transition-colors shrink-0">
+                  🗑️ Borrar
+                </button>
+              </div>
+              <input type="text" value="${(dev.tuyaIds || '').replace(/"/g, '&quot;')}"
+                placeholder="Device ID(s) separados por comas..."
+                onchange="updateCustomSmartLifeField('${dev.id}', 'tuyaIds', this.value)"
+                class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+              <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" ${dev.dimmable ? 'checked' : ''} onchange="updateCustomSmartLifeField('${dev.id}', 'dimmable', this.checked)" class="accent-amber-400" />
+                  <span>Regulable</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" ${dev.tunableWhite ? 'checked' : ''} onchange="updateCustomSmartLifeField('${dev.id}', 'tunableWhite', this.checked)" class="accent-sky-400" />
+                  <span>Cálido / Frío</span>
+                </label>
+              </div>
+            </div>
+          `);
+        });
+
+        // 2) Habitaciones del plano 3D
         state.rooms.forEach(room => {
           room.lightZones.forEach(z => {
+            if (z.tuyaIds) linkedSmartLifeCount++;
             const title = room.lightZones.length > 1 ? z.name : room.name;
             items.push(`
               <div class="bg-slate-950/75 border ${z.tuyaIds ? 'border-emerald-500/40' : 'border-slate-800'} rounded-xl p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <label class="text-xs font-bold text-white">💡 ${title}</label>
-                  ${z.tuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Vinculado</span>' : ''}
+                  <div class="flex items-center gap-1.5">
+                    ${z.tuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Vinculado</span>' : ''}
+                    ${z.tuyaIds ? `<button type="button" onclick="updateZoneTuyaIds('${room.id}', '${z.id}', '')" title="Desvincular ID" class="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Quitar</button>` : ''}
+                  </div>
                 </div>
                 <input type="text" value="${z.tuyaIds || ''}"
                   placeholder="Ej: 818006702cf432dee9b6, 170748022cf432deecca"
@@ -4735,11 +5420,15 @@
             `);
           });
           if (room.hasHeater) {
+            if (room.heaterTuyaIds) linkedSmartLifeCount++;
             items.push(`
               <div class="bg-slate-950/75 border ${room.heaterTuyaIds ? 'border-orange-500/45' : 'border-slate-800'} rounded-xl p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <label class="text-xs font-bold text-white">🔥 ${room.heaterName || 'Estufa Dormitorio'} (Enchufe)</label>
-                  ${room.heaterTuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300">Vinculado</span>' : ''}
+                  <div class="flex items-center gap-1.5">
+                    ${room.heaterTuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300">Vinculado</span>' : ''}
+                    ${room.heaterTuyaIds ? `<button type="button" onclick="updateHeaterTuyaIds('${room.id}', '')" title="Desvincular ID" class="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Quitar</button>` : ''}
+                  </div>
                 </div>
                 <input type="text" value="${room.heaterTuyaIds || ''}"
                   placeholder="Ej: bf79985156d4029e77xa7u"
@@ -4752,9 +5441,59 @@
         tuyaList.innerHTML = items.join('');
       }
 
+      const slBadge = document.getElementById('smartLifeCountBadge');
+      if (slBadge) slBadge.textContent = `${linkedSmartLifeCount} vinculados`;
+
+      // Dispositivos Alexa / Tapo / BroadLink personalizados
+      const customAlexaContainer = document.getElementById('customAlexaDevicesConfigList');
+      const customAlexaList = state.customAlexaDevices || [];
+      if (customAlexaContainer) {
+        if (customAlexaList.length === 0) {
+          customAlexaContainer.classList.add('hidden');
+          customAlexaContainer.innerHTML = '';
+        } else {
+          customAlexaContainer.classList.remove('hidden');
+          customAlexaContainer.innerHTML = customAlexaList.map(dev => `
+            <div class="bg-slate-950/85 border border-sky-500/45 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span>${dev.icon || '🔌'}</span>
+                  <input type="text" value="${(dev.name || '').replace(/"/g, '&quot;')}"
+                    onchange="updateCustomAlexaField('${dev.id}', 'name', this.value)"
+                    class="bg-transparent text-xs font-bold text-white focus:outline-none focus:bg-slate-900 rounded px-1 py-0.5 min-w-0 flex-1" />
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', true)"
+                    class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold">ON</button>
+                  <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', false)"
+                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">OFF</button>
+                  <button type="button" onclick="deleteCustomAlexaDevice('${dev.id}')" title="Borrar dispositivo"
+                    class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold">🗑️ Borrar</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Encender</label>
+                <input type="url" value="${(dev.onUrl || '').replace(/"/g, '&quot;')}"
+                  placeholder="https://api-v2.voicemonkey.io/trigger?..."
+                  onchange="updateCustomAlexaField('${dev.id}', 'onUrl', this.value)"
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Apagar</label>
+                <input type="url" value="${(dev.offUrl || '').replace(/"/g, '&quot;')}"
+                  placeholder="https://api-v2.voicemonkey.io/trigger?..."
+                  onchange="updateCustomAlexaField('${dev.id}', 'offUrl', this.value)"
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
       const container = document.getElementById('webhooksConfigList');
       if (!container) return;
 
+      let configuredWebhooksCount = customAlexaList.length;
       container.innerHTML = state.rooms.map(room => {
         const fields = [];
         room.lightZones.forEach(z => {
@@ -4769,22 +5508,29 @@
           fields.push({ key: 'heaterOn', label: `🔥 ${room.heaterName || 'Estufa Dormitorio'} (Tapo) · Encender` });
           fields.push({ key: 'heaterOff', label: `🔥 ${room.heaterName || 'Estufa Dormitorio'} (Tapo) · Apagar` });
         }
+        fields.forEach(f => { if (room.webhooks[f.key]) configuredWebhooksCount++; });
 
         return `
           <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-3">
             <h4 class="text-sm font-bold text-white border-b border-slate-800 pb-2">${room.name}</h4>
             ${fields.map(f => `
               <div>
-                <label class="block text-[11px] font-medium text-slate-400 mb-1">${f.label}</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label class="block text-[11px] font-medium text-slate-400">${f.label}</label>
+                  ${room.webhooks[f.key] ? `<button type="button" onclick="updateWebhookUrl('${room.id}', '${f.key}', ''); renderWebhooksConfig();" class="text-[10px] text-rose-300 hover:text-rose-200">🗑️ Quitar</button>` : ''}
+                </div>
                 <input type="url" value="${room.webhooks[f.key] || ''}"
                   placeholder="https://api-v2.voicemonkey.io/trigger?..."
-                  onchange="updateWebhookUrl('${room.id}', '${f.key}', this.value)"
-                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+                  onchange="updateWebhookUrl('${room.id}', '${f.key}', this.value); renderWebhooksConfig();"
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
               </div>
             `).join('')}
           </div>
         `;
       }).join('');
+
+      const axBadge = document.getElementById('alexaCountBadge');
+      if (axBadge) axBadge.textContent = `${configuredWebhooksCount} configurados`;
     }
 
     // =========================================================================
@@ -4848,6 +5594,7 @@
         renderAllUI();
         renderWebhooksConfig();
         animate3D(0);
+        startLiveSyncLoop();
         if (isHostedRemotely() && !state.simulationMode) {
           testAndSyncTuyaBridge({ silentOnError: true });
         }
