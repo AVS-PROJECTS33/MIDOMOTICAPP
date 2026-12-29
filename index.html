@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Mi Piso 3D" />
   <title>Mi Piso 3D · Control Smart Home</title>
   <link rel="manifest" href="manifest.json" />
@@ -64,17 +64,17 @@
       touch-action: manipulation;
     }
     .safe-top {
-      padding-top: max(0.5rem, env(safe-area-inset-top));
+      padding-top: calc(env(safe-area-inset-top, 0px) + 0.65rem) !important;
     }
     .safe-bottom {
-      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem) !important;
     }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-[100dvh] flex flex-col antialiased selection:bg-sky-500/30 overflow-x-hidden">
 
   <!-- ==================== BARRA SUPERIOR ==================== -->
-  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 py-2 sm:py-3 safe-top">
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 pb-2 sm:pb-3 safe-top">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
       <!-- Marca y Resumen -->
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -86,7 +86,7 @@
           </svg>
         </div>
         <div class="min-w-0 flex-1">
-          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-tight truncate">Mi Piso 3D · Control Alexa</h1>
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-tight truncate">Mi Piso 3D</h1>
           <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400">
             <span id="statusBadge" class="inline-flex items-center gap-1 font-medium text-emerald-400 shrink-0">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -189,6 +189,10 @@
             <button onclick="setCameraPreset('front')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               Perspectiva
             </button>
+            <button id="btnTogglePanMode" type="button" onclick="togglePanMode()" title="Alternar entre rotar o mover el plano con 1 dedo (con 2 dedos puedes acercar y mover siempre)"
+              class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+              ✋ Mover
+            </button>
           </div>
 
           <!-- Controles flotantes de Ambiente y Etiquetas (Arriba derecha) -->
@@ -211,6 +215,8 @@
           <!-- Indicador de ayuda (Abajo izquierda) -->
           <div class="absolute bottom-3 left-3 z-10 pointer-events-none hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/75 backdrop-blur border border-slate-800/80 text-[11px] text-slate-400">
             <span>🖱️ Arrastra: rotar</span>
+            <span>•</span>
+            <span>✋ Clic dcho: mover</span>
             <span>•</span>
             <span>⚙️ Rueda: zoom</span>
             <span>•</span>
@@ -1351,6 +1357,11 @@
       window._isMobile3D = isMobileDevice;
 
       camState.lookAt = new THREE.Vector3(0, 0.5, 0);
+      camState.targetLookAt = new THREE.Vector3(0, 0.5, 0);
+      camState.panMode = false;
+      camState.isPanning = false;
+      camState.pinchMidX = 0;
+      camState.pinchMidY = 0;
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x09101d);
@@ -2970,30 +2981,63 @@
       return anyChanged;
     }
 
+    // Desplaza libremente el plano 3D en el plano horizontal (1:1 con el movimiento del dedo/ratón)
+    function panCameraByPixels(dx, dy) {
+      if (!camState.targetLookAt) camState.targetLookAt = new THREE.Vector3(0, 0.5, 0);
+      const panScale = (0.78 * camState.radius) / Math.max(cachedViewportH, 260);
+      const cosT = Math.cos(camState.theta);
+      const sinT = Math.sin(camState.theta);
+      // Vector derecha = (cosT, -sinT), vector adelante = (-sinT, -cosT)
+      camState.targetLookAt.x = Math.max(-6.5, Math.min(6.5, camState.targetLookAt.x - dx * panScale * cosT - dy * panScale * sinT));
+      camState.targetLookAt.z = Math.max(-6.5, Math.min(6.5, camState.targetLookAt.z + dx * panScale * sinT - dy * panScale * cosT));
+      markSceneDirty();
+    }
+
+    function togglePanMode() {
+      camState.panMode = !camState.panMode;
+      const btn = document.getElementById('btnTogglePanMode');
+      if (btn) {
+        if (camState.panMode) {
+          btn.className = 'px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-sky-500 text-slate-950 border border-sky-300 text-[10px] sm:text-[11px] font-bold transition-all shadow';
+          btn.textContent = '✋ Moviendo';
+        } else {
+          btn.className = 'px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow';
+          btn.textContent = '✋ Mover';
+        }
+      }
+    }
+
     // Posiciona la cámara orbital esférica alrededor del plano (interpolación fluida independiente de FPS)
     function updateCameraPosition(immediate = false, dt = 0.016) {
       if (!camera) return false;
       if (!camState.lookAt) camState.lookAt = new THREE.Vector3(0, 0.5, 0);
+      if (!camState.targetLookAt) camState.targetLookAt = new THREE.Vector3(0, 0.5, 0);
 
       let moved = immediate;
       if (immediate) {
         camState.theta = camState.targetTheta;
         camState.phi = camState.targetPhi;
         camState.radius = camState.targetRadius;
+        camState.lookAt.copy(camState.targetLookAt);
       } else {
         const dTheta = camState.targetTheta - camState.theta;
         const dPhi = camState.targetPhi - camState.phi;
         const dRadius = camState.targetRadius - camState.radius;
-        if (Math.abs(dTheta) > 0.0004 || Math.abs(dPhi) > 0.0004 || Math.abs(dRadius) > 0.002) {
+        const dLx = camState.targetLookAt.x - camState.lookAt.x;
+        const dLz = camState.targetLookAt.z - camState.lookAt.z;
+        if (Math.abs(dTheta) > 0.0004 || Math.abs(dPhi) > 0.0004 || Math.abs(dRadius) > 0.002 || Math.abs(dLx) > 0.002 || Math.abs(dLz) > 0.002) {
           const alpha = 1 - Math.pow(1e-7, Math.min(Math.max(dt, 0.004), 0.05));
           camState.theta += dTheta * alpha;
           camState.phi += dPhi * alpha;
           camState.radius += dRadius * alpha;
+          camState.lookAt.x += dLx * alpha;
+          camState.lookAt.z += dLz * alpha;
           moved = true;
-        } else if (dTheta !== 0 || dPhi !== 0 || dRadius !== 0) {
+        } else if (dTheta !== 0 || dPhi !== 0 || dRadius !== 0 || dLx !== 0 || dLz !== 0) {
           camState.theta = camState.targetTheta;
           camState.phi = camState.targetPhi;
           camState.radius = camState.targetRadius;
+          camState.lookAt.copy(camState.targetLookAt);
           moved = true;
         }
       }
@@ -3019,6 +3063,8 @@
 
     function setCameraPreset(preset, immediate = false) {
       const sc = getResponsiveCameraScale();
+      if (!camState.targetLookAt) camState.targetLookAt = new THREE.Vector3(0, 0.5, 0);
+      camState.targetLookAt.set(0, 0.5, 0);
       if (preset === 'iso') {
         camState.targetTheta = 0.48;
         camState.targetPhi = 0.78;
@@ -3037,17 +3083,20 @@
     }
 
     function zoomCamera(delta) {
-      camState.targetRadius = Math.max(7.2, Math.min(32, camState.targetRadius + delta));
+      camState.targetRadius = Math.max(3.6, Math.min(32, camState.targetRadius + delta));
       markSceneDirty();
     }
 
-    // Gestión de ratón, rueda, gestos táctiles y raycasting para clicar estancias / A/C
+    // Gestión de ratón, rueda, gestos táctiles (rotar, zoom y mover libremente por habitaciones) y raycasting
     function bind3DControls(container) {
       let lastTouchInteraction = 0;
 
+      container.addEventListener('contextmenu', e => e.preventDefault());
+
       container.addEventListener('mousedown', e => {
-        if (e.button !== 0 || Date.now() - lastTouchInteraction < 700) return;
+        if ((e.button !== 0 && e.button !== 1 && e.button !== 2) || Date.now() - lastTouchInteraction < 700) return;
         camState.isDragging = true;
+        camState.isPanning = (e.button === 2 || e.button === 1 || e.shiftKey || camState.panMode);
         camState.pointerMoved = false;
         camState.downX = e.clientX;
         camState.downY = e.clientY;
@@ -3062,21 +3111,28 @@
         if (Math.hypot(e.clientX - camState.downX, e.clientY - camState.downY) > 6) {
           camState.pointerMoved = true;
         }
-        camState.targetTheta -= dx * 0.008;
-        camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.007));
+        if (camState.isPanning) {
+          panCameraByPixels(dx, dy);
+        } else {
+          camState.targetTheta -= dx * 0.008;
+          camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.007));
+          markSceneDirty();
+        }
         camState.lastX = e.clientX;
         camState.lastY = e.clientY;
-        markSceneDirty();
       });
 
       window.addEventListener('mouseup', e => {
         if (Date.now() - lastTouchInteraction < 700) {
           camState.isDragging = false;
+          camState.isPanning = false;
           return;
         }
         if (!camState.isDragging) return;
+        const wasPanBtn = (e.button === 2 || e.button === 1);
         camState.isDragging = false;
-        if (!camState.pointerMoved) {
+        camState.isPanning = false;
+        if (!camState.pointerMoved && !wasPanBtn) {
           pickRoomAt(e.clientX, e.clientY, container);
         }
       });
@@ -3086,12 +3142,13 @@
         zoomCamera(e.deltaY > 0 ? 1.15 : -1.15);
       }, { passive: false });
 
-      // Soporte táctil fluido sin lag ni conflictos de scroll en móvil
+      // Soporte táctil fluido: 1 dedo rota (o mueve si "Mover" está activo); 2 dedos acercan/alejan Y mueven libremente
       container.addEventListener('touchstart', e => {
         lastTouchInteraction = Date.now();
         if (e.touches.length === 1) {
           const t = e.touches[0];
           camState.isDragging = true;
+          camState.isPanning = Boolean(camState.panMode);
           camState.pointerMoved = false;
           camState.downX = t.clientX;
           camState.downY = t.clientY;
@@ -3099,11 +3156,14 @@
           camState.lastY = t.clientY;
         } else if (e.touches.length === 2) {
           camState.isDragging = false;
+          camState.isPanning = true;
           camState.pointerMoved = true;
           camState.pinchDist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
+          camState.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+          camState.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
         }
       }, { passive: true });
 
@@ -3118,9 +3178,13 @@
             camState.pointerMoved = true;
           }
           if (camState.pointerMoved) {
-            camState.targetTheta -= dx * 0.0095;
-            camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.0085));
-            markSceneDirty();
+            if (camState.isPanning) {
+              panCameraByPixels(dx, dy);
+            } else {
+              camState.targetTheta -= dx * 0.0095;
+              camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.0085));
+              markSceneDirty();
+            }
           }
           camState.lastX = t.clientX;
           camState.lastY = t.clientY;
@@ -3130,10 +3194,15 @@
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
           if (camState.pinchDist > 0) {
-            zoomCamera((camState.pinchDist - dist) * 0.038);
+            zoomCamera((camState.pinchDist - dist) * 0.036);
+            panCameraByPixels(midX - camState.pinchMidX, midY - camState.pinchMidY);
           }
           camState.pinchDist = dist;
+          camState.pinchMidX = midX;
+          camState.pinchMidY = midY;
         }
       }, { passive: false });
 
@@ -3145,6 +3214,7 @@
           pickRoomAt(t.clientX, t.clientY, container);
         }
         camState.isDragging = false;
+        camState.isPanning = false;
         camState.pinchDist = 0;
       }, { passive: false });
     }
@@ -4593,7 +4663,7 @@
       state.simulationMode = !state.simulationMode;
       saveState();
       renderHeaderAndMode();
-      showToast(state.simulationMode ? '🧪 Modo Simulación activado' : '⚡ Modo Real Alexa activado');
+      showToast(state.simulationMode ? '🧪 Modo Simulación activado' : '⚡ Modo Real activado');
     }
 
     async function triggerAlexaWebhook(room, webhookKey, description, silentToast = false) {
@@ -4672,9 +4742,9 @@
         if (toggleBtn) toggleBtn.className = 'relative inline-flex h-7 w-12 items-center rounded-full bg-slate-700 transition-colors focus:outline-none';
         if (toggleKnob) toggleKnob.className = 'inline-block h-5 w-5 transform rounded-full bg-white transition-transform translate-x-1';
       } else {
-        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> Conectado a Alexa';
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> Conectado';
         if (modeDesc) {
-          modeDesc.textContent = 'Modo Real (envía Webhooks)';
+          modeDesc.textContent = 'Modo Real (conectado)';
           modeDesc.className = 'text-[11px] text-sky-400';
         }
         if (toggleBtn) toggleBtn.className = 'relative inline-flex h-7 w-12 items-center rounded-full bg-sky-600 transition-colors focus:outline-none';
