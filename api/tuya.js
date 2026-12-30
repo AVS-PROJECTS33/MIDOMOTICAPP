@@ -182,7 +182,24 @@ module.exports = async (req, res) => {
           if (schema.tempCode && typeof map.get(schema.tempCode) === 'number') {
             colorTemp = Math.max(0, Math.min(100, Math.round(((map.get(schema.tempCode) - schema.tempRange.min) / Math.max(1, schema.tempRange.max - schema.tempRange.min)) * 100)));
           }
-          return { id, ok: true, on, brightness, colorTemp };
+          // Soporte sensores de temperatura y humedad Smart Life / Tuya
+          let temperature = null;
+          for (const tk of ['va_temperature', 'temp_current', 'temperature']) {
+            if (typeof map.get(tk) === 'number') {
+              const rawT = map.get(tk);
+              temperature = rawT > 60 ? Number((rawT / 10).toFixed(1)) : Number(rawT);
+              break;
+            }
+          }
+          let humidity = null;
+          for (const hk of ['va_humidity', 'humidity_value', 'humidity']) {
+            if (typeof map.get(hk) === 'number') {
+              const rawH = map.get(hk);
+              humidity = rawH > 100 ? Math.round(rawH / 10) : Math.round(rawH);
+              break;
+            }
+          }
+          return { id, ok: true, on, brightness, colorTemp, temperature, humidity };
         }));
         return res.status(200).json({ ok: true, results });
       }

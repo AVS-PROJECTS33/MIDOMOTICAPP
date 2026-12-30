@@ -191,8 +191,34 @@
             </button>
           </div>
 
-          <!-- Controles flotantes de Ambiente y Etiquetas (Arriba derecha) -->
-          <div class="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 flex items-center gap-1 sm:gap-1.5">
+          <!-- Controles flotantes de Brillo, Ambiente y Etiquetas (Arriba derecha) -->
+          <div class="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex items-center gap-1 sm:gap-1.5">
+            <!-- Botón desplegable de intensidad/brillo del plano (a la izquierda de Noche, sin icono de sol) -->
+            <div id="ambientPopoverWrap" class="relative"
+              onmousedown="event.stopPropagation()"
+              ontouchstart="event.stopPropagation()">
+              <button id="btnToggleAmbientPopover" type="button" onclick="toggleAmbientPopover(event)" title="Ajustar claridad del plano"
+                class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
+                </svg>
+                <span class="hidden sm:inline">Luz</span>
+              </button>
+              <div id="ambientPopover"
+                class="hidden absolute right-0 mt-1.5 w-48 sm:w-56 bg-slate-900/95 border border-slate-700 rounded-xl p-3 shadow-2xl space-y-2 z-30">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-slate-200">Claridad del plano</span>
+                  <span id="ambientLevelVal" class="font-bold text-sky-300 tabular-nums">35%</span>
+                </div>
+                <input id="ambientLightSlider" type="range" min="0" max="100" step="1" value="35"
+                  aria-label="Claridad ambiental del plano"
+                  oninput="setAmbientLevel(this.value)"
+                  onchange="commitAmbientLevel(this.value)"
+                  class="w-full accent-sky-400 cursor-pointer h-2 bg-slate-700 rounded-lg" />
+              </div>
+            </div>
+
             <button id="btnToggleDayNight" onclick="toggleDayNight()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-amber-300 transition-all shadow flex items-center gap-1">
               <span id="dayNightIcon">🌙</span>
               <span id="dayNightLabel" class="hidden sm:inline">Noche</span>
@@ -202,24 +228,37 @@
             </button>
           </div>
 
-          <!-- Barra de brillo ambiental del plano 3D (Abajo izquierda) -->
-          <div id="ambientLightControl"
-            onmousedown="event.stopPropagation()"
-            ontouchstart="event.stopPropagation()"
-            class="absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 z-10 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-lg">
-            <span class="text-xs leading-none" title="Brillo del plano">🔆</span>
-            <input id="ambientLightSlider" type="range" min="0" max="100" step="1" value="35"
-              aria-label="Brillo ambiental del plano"
-              oninput="setAmbientLevel(this.value)"
-              onchange="commitAmbientLevel(this.value)"
-              class="w-20 sm:w-28 accent-amber-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg" />
+          <!-- Widget de Temperatura y Humedad (Abajo izquierda) -->
+          <div id="climateWidget"
+            class="pointer-events-none absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 z-10 flex items-center gap-2.5 sm:gap-3 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-lg">
+            <div class="flex items-center gap-1 text-white">
+              <svg class="w-4 h-4 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" />
+                <circle cx="11.5" cy="17.5" r="1.8" fill="currentColor" />
+              </svg>
+              <span class="text-xs sm:text-sm font-bold tabular-nums"><span id="sensorTempVal">0</span>°C</span>
+            </div>
+            <span class="text-slate-600 text-xs">•</span>
+            <div class="flex items-center gap-1 text-white">
+              <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+              <span class="text-xs sm:text-sm font-bold tabular-nums"><span id="sensorHumidityVal">0</span>%</span>
+            </div>
+          </div>
+
+          <!-- Widget de Hora y Día actual (Abajo derecha) -->
+          <div id="clockWidget"
+            class="pointer-events-none absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-lg text-right leading-tight">
+            <div id="planClockTime" class="text-sm sm:text-base font-extrabold text-white tabular-nums tracking-tight">--:--</div>
+            <div id="planClockDate" class="text-[10px] sm:text-[11px] font-medium text-slate-400 capitalize">---</div>
           </div>
 
           <!-- Barra flotante de intensidad y tono blanco sobre el plano 3D (Comedor Abajo) -->
           <div id="floatingDimmerBar"
             onmousedown="event.stopPropagation()"
             ontouchstart="event.stopPropagation()"
-            class="hidden absolute bottom-3 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xs sm:max-w-sm bg-slate-900/95 backdrop-blur-md border border-amber-400/50 rounded-2xl px-3.5 sm:px-4 py-3 shadow-2xl shadow-amber-500/15 space-y-3 max-h-[78%] overflow-y-auto">
+            class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xs sm:max-w-sm bg-slate-900/95 backdrop-blur-md border border-amber-400/50 rounded-2xl px-3.5 sm:px-4 py-3 shadow-2xl shadow-amber-500/15 space-y-3 max-h-[78%] overflow-y-auto">
             <div>
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
@@ -1035,6 +1074,7 @@
       customModes: [],
       customSmartLifeDevices: [],
       customAlexaDevices: [],
+      climateSensor: { tuyaId: '', temp: 0, humidity: 0 },
       tuyaBridgeUrl: getDefaultTuyaBridgeUrl(),
       appPin: '',
       selectedRoomId: 'comedor',
@@ -1128,6 +1168,15 @@
         ...d,
         sectionId: d.sectionId || ((d.icon === '🔥' || d.icon === '❄️') ? 'temperatura' : (d.icon === '💡' ? 'iluminacion' : 'enchufes'))
       })) : [];
+      if (parsed.climateSensor && typeof parsed.climateSensor === 'object') {
+        state.climateSensor = {
+          tuyaId: typeof parsed.climateSensor.tuyaId === 'string' ? parsed.climateSensor.tuyaId.trim() : '',
+          temp: typeof parsed.climateSensor.temp === 'number' ? parsed.climateSensor.temp : 0,
+          humidity: typeof parsed.climateSensor.humidity === 'number' ? parsed.climateSensor.humidity : 0
+        };
+      } else {
+        state.climateSensor = { tuyaId: '', temp: 0, humidity: 0 };
+      }
 
       return savedMap;
     }
@@ -1164,6 +1213,7 @@
       state.customModes = cloneDefaultModes();
       state.customSmartLifeDevices = [];
       state.customAlexaDevices = [];
+      state.climateSensor = { tuyaId: '', temp: 0, humidity: 0 };
       state.tuyaBridgeUrl = getDefaultTuyaBridgeUrl();
       state.appPin = loadSavedPin('');
       state.simulationMode = !isHostedRemotely();
@@ -1239,6 +1289,7 @@
         customModes: (state.customModes || []).map(m => ({ ...m })),
         customSmartLifeDevices: (state.customSmartLifeDevices || []).map(d => ({ ...d })),
         customAlexaDevices: (state.customAlexaDevices || []).map(d => ({ ...d })),
+        climateSensor: state.climateSensor ? { ...state.climateSensor } : { tuyaId: '', temp: 0, humidity: 0 },
         updatedBy: CLIENT_INSTANCE_ID,
         updatedAt: Date.now()
       };
@@ -1352,6 +1403,7 @@
           customModes: state.customModes,
           customSmartLifeDevices: state.customSmartLifeDevices,
           customAlexaDevices: state.customAlexaDevices,
+          climateSensor: state.climateSensor,
           tuyaBridgeUrl: state.tuyaBridgeUrl,
           appPin: state.appPin,
           selectedRoomId: state.selectedRoomId,
@@ -1684,6 +1736,9 @@
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      if (renderer && renderer.capabilities) {
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      }
       if (type === 'cream' || type === 'creamWet') {
         tex.repeat.set(0.45, 0.45);
       } else if (type === 'exteriorGridNight' || type === 'exteriorGridDay') {
@@ -1727,9 +1782,9 @@
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.25 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = isMobileDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.shadowMap.autoUpdate = false;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
@@ -1751,8 +1806,8 @@
       sunLight = new THREE.DirectionalLight(0xcbd5e1, 0.18);
       sunLight.position.set(10, 18, 9);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = isMobileDevice ? 1024 : 2048;
-      sunLight.shadow.mapSize.height = isMobileDevice ? 1024 : 2048;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
       sunLight.shadow.camera.near = 2;
       sunLight.shadow.camera.far = 42;
       sunLight.shadow.camera.left = -12;
@@ -3229,18 +3284,80 @@
       markSceneDirty();
     }
 
-    // Iluminación Día / Noche + barra de brillo ambiental del plano 3D
+    // Iluminación Día / Noche + desplegable de claridad ambiental del plano 3D
+    function toggleAmbientPopover(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById('ambientPopover');
+      if (!pop) return;
+      pop.classList.toggle('hidden');
+    }
+
+    function closeAmbientPopover() {
+      const pop = document.getElementById('ambientPopover');
+      if (pop) pop.classList.add('hidden');
+    }
+
+    document.addEventListener('click', e => {
+      const wrap = document.getElementById('ambientPopoverWrap');
+      if (wrap && !wrap.contains(e.target)) closeAmbientPopover();
+    });
+
     function setAmbientLevel(val) {
       state.ambientLevel = Math.max(0, Math.min(100, Number(val)));
+      const valEl = document.getElementById('ambientLevelVal');
+      if (valEl) valEl.textContent = `${state.ambientLevel}%`;
       applyDayNightLighting();
       syncAllRooms3D();
     }
 
     function commitAmbientLevel(val) {
       state.ambientLevel = Math.max(0, Math.min(100, Number(val)));
+      const valEl = document.getElementById('ambientLevelVal');
+      if (valEl) valEl.textContent = `${state.ambientLevel}%`;
       applyDayNightLighting();
       syncAllRooms3D();
       saveState({ skipCloud: true });
+    }
+
+    function renderClimateWidget() {
+      const tEl = document.getElementById('sensorTempVal');
+      const hEl = document.getElementById('sensorHumidityVal');
+      const cs = state.climateSensor || { temp: 0, humidity: 0 };
+      if (tEl) tEl.textContent = typeof cs.temp === 'number' ? cs.temp : 0;
+      if (hEl) hEl.textContent = typeof cs.humidity === 'number' ? cs.humidity : 0;
+    }
+
+    let _lastClockTime = '';
+    let _lastClockDate = '';
+    function updatePlanClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const dateStr = now.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\.$/, '');
+      if (timeStr !== _lastClockTime) {
+        _lastClockTime = timeStr;
+        const tEl = document.getElementById('planClockTime');
+        if (tEl) tEl.textContent = timeStr;
+      }
+      if (dateStr !== _lastClockDate) {
+        _lastClockDate = dateStr;
+        const dEl = document.getElementById('planClockDate');
+        if (dEl) dEl.textContent = dateStr;
+      }
+    }
+
+    function updateClimateSensorTuyaId(val) {
+      if (!state.climateSensor) state.climateSensor = { tuyaId: '', temp: 0, humidity: 0 };
+      state.climateSensor.tuyaId = (val || '').trim();
+      if (!state.climateSensor.tuyaId) {
+        state.climateSensor.temp = 0;
+        state.climateSensor.humidity = 0;
+      }
+      saveState();
+      renderClimateWidget();
+      renderWebhooksConfig();
+      if (state.climateSensor.tuyaId && !state.simulationMode) {
+        syncTuyaStatusSilently();
+      }
     }
 
     function applyDayNightLighting() {
@@ -3248,8 +3365,10 @@
       const iconEl = document.getElementById('dayNightIcon');
       const labelEl = document.getElementById('dayNightLabel');
       const sliderEl = document.getElementById('ambientLightSlider');
+      const valEl = document.getElementById('ambientLevelVal');
       const ambLevel = typeof state.ambientLevel === 'number' ? state.ambientLevel : 35;
       if (sliderEl && Number(sliderEl.value) !== ambLevel) sliderEl.value = ambLevel;
+      if (valEl) valEl.textContent = `${ambLevel}%`;
       const ambF = ambLevel / 100;
 
       if (state.isNightMode) {
@@ -5269,6 +5388,9 @@
       (state.customSmartLifeDevices || []).forEach(dev => {
         parseTuyaIds(dev.tuyaIds).forEach(id => allIds.add(id));
       });
+      if (state.climateSensor && state.climateSensor.tuyaId) {
+        parseTuyaIds(state.climateSensor.tuyaId).forEach(id => allIds.add(id));
+      }
       return Array.from(allIds);
     }
 
@@ -5316,6 +5438,21 @@
           syncedCount++;
         }
       });
+
+      if (state.climateSensor && state.climateSensor.tuyaId) {
+        const cOnline = parseTuyaIds(state.climateSensor.tuyaId).map(id => byId.get(id)).find(Boolean);
+        if (cOnline) {
+          if (typeof cOnline.temperature === 'number' && state.climateSensor.temp !== cOnline.temperature) {
+            state.climateSensor.temp = cOnline.temperature;
+            changed = true;
+          }
+          if (typeof cOnline.humidity === 'number' && state.climateSensor.humidity !== cOnline.humidity) {
+            state.climateSensor.humidity = cOnline.humidity;
+            changed = true;
+          }
+          syncedCount++;
+        }
+      }
 
       return { syncedCount, changed };
     }
@@ -5464,6 +5601,7 @@
 
     function renderAllUI() {
       renderHeaderAndMode();
+      renderClimateWidget();
       renderQuickRoomBar();
       renderRoomControlPanel();
       renderFloatingDimmer();
@@ -5685,46 +5823,46 @@
     function getSectionVisualArtwork(icon, theme, isActive) {
       const palettes = {
         amber: {
-          cardOn: 'bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/30',
-          cardOff: 'bg-gradient-to-br from-amber-500/22 via-amber-950/35 to-orange-950/25 border-amber-400/35 hover:border-amber-400/65 text-amber-300 shadow-md',
-          subOff: 'text-amber-200/70',
+          cardOn: 'bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border-yellow-200 text-slate-950 shadow-xl shadow-amber-400/35',
+          cardOff: 'bg-gradient-to-br from-amber-500/45 via-amber-600/35 to-amber-800/45 border-amber-400/60 hover:from-amber-500/55 hover:to-amber-700/55 text-amber-200 shadow-lg shadow-amber-950/40',
+          subOff: 'text-amber-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-amber-200/80 border border-amber-400/25',
+          badgeOff: 'bg-slate-950/40 text-amber-100 border border-amber-300/35',
         },
         sky: {
-          cardOn: 'bg-gradient-to-br from-sky-300 via-cyan-400 to-blue-500 border-sky-200 text-slate-950 shadow-lg shadow-sky-400/30',
-          cardOff: 'bg-gradient-to-br from-sky-500/22 via-sky-950/35 to-indigo-950/25 border-sky-400/35 hover:border-sky-400/65 text-sky-300 shadow-md',
-          subOff: 'text-sky-200/70',
+          cardOn: 'bg-gradient-to-br from-sky-300 via-cyan-400 to-blue-500 border-sky-200 text-slate-950 shadow-xl shadow-sky-400/35',
+          cardOff: 'bg-gradient-to-br from-sky-500/45 via-sky-600/35 to-blue-800/45 border-sky-400/60 hover:from-sky-500/55 hover:to-blue-700/55 text-sky-200 shadow-lg shadow-sky-950/40',
+          subOff: 'text-sky-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-sky-200/80 border border-sky-400/25',
+          badgeOff: 'bg-slate-950/40 text-sky-100 border border-sky-300/35',
         },
         emerald: {
-          cardOn: 'bg-gradient-to-br from-emerald-300 via-teal-400 to-emerald-500 border-emerald-200 text-slate-950 shadow-lg shadow-emerald-400/30',
-          cardOff: 'bg-gradient-to-br from-emerald-500/22 via-emerald-950/35 to-teal-950/25 border-emerald-400/35 hover:border-emerald-400/65 text-emerald-300 shadow-md',
-          subOff: 'text-emerald-200/70',
+          cardOn: 'bg-gradient-to-br from-emerald-300 via-teal-400 to-emerald-500 border-emerald-200 text-slate-950 shadow-xl shadow-emerald-400/35',
+          cardOff: 'bg-gradient-to-br from-emerald-500/45 via-emerald-600/35 to-teal-800/45 border-emerald-400/60 hover:from-emerald-500/55 hover:to-teal-700/55 text-emerald-200 shadow-lg shadow-emerald-950/40',
+          subOff: 'text-emerald-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-emerald-200/80 border border-emerald-400/25',
+          badgeOff: 'bg-slate-950/40 text-emerald-100 border border-emerald-300/35',
         },
         violet: {
-          cardOn: 'bg-gradient-to-br from-violet-300 via-purple-400 to-indigo-500 border-violet-200 text-slate-950 shadow-lg shadow-violet-400/30',
-          cardOff: 'bg-gradient-to-br from-violet-500/22 via-violet-950/35 to-purple-950/25 border-violet-400/35 hover:border-violet-400/65 text-violet-300 shadow-md',
-          subOff: 'text-violet-200/70',
+          cardOn: 'bg-gradient-to-br from-violet-300 via-purple-400 to-indigo-500 border-violet-200 text-slate-950 shadow-xl shadow-violet-400/35',
+          cardOff: 'bg-gradient-to-br from-violet-500/45 via-purple-600/35 to-indigo-800/45 border-violet-400/60 hover:from-violet-500/55 hover:to-indigo-700/55 text-violet-200 shadow-lg shadow-violet-950/40',
+          subOff: 'text-violet-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-violet-200/80 border border-violet-400/25',
+          badgeOff: 'bg-slate-950/40 text-violet-100 border border-violet-300/35',
         },
         rose: {
-          cardOn: 'bg-gradient-to-br from-rose-300 via-pink-400 to-rose-500 border-rose-200 text-slate-950 shadow-lg shadow-rose-400/30',
-          cardOff: 'bg-gradient-to-br from-rose-500/22 via-rose-950/35 to-pink-950/25 border-rose-400/35 hover:border-rose-400/65 text-rose-300 shadow-md',
-          subOff: 'text-rose-200/70',
+          cardOn: 'bg-gradient-to-br from-rose-300 via-pink-400 to-rose-500 border-rose-200 text-slate-950 shadow-xl shadow-rose-400/35',
+          cardOff: 'bg-gradient-to-br from-rose-500/45 via-rose-600/35 to-pink-800/45 border-rose-400/60 hover:from-rose-500/55 hover:to-pink-700/55 text-rose-200 shadow-lg shadow-rose-950/40',
+          subOff: 'text-rose-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-rose-200/80 border border-rose-400/25',
+          badgeOff: 'bg-slate-950/40 text-rose-100 border border-rose-300/35',
         },
         orange: {
-          cardOn: 'bg-gradient-to-br from-orange-300 via-amber-400 to-orange-500 border-orange-200 text-slate-950 shadow-lg shadow-orange-400/30',
-          cardOff: 'bg-gradient-to-br from-orange-500/22 via-orange-950/35 to-amber-950/25 border-orange-400/35 hover:border-orange-400/65 text-orange-300 shadow-md',
-          subOff: 'text-orange-200/70',
+          cardOn: 'bg-gradient-to-br from-orange-300 via-amber-400 to-orange-500 border-orange-200 text-slate-950 shadow-xl shadow-orange-400/35',
+          cardOff: 'bg-gradient-to-br from-orange-500/45 via-orange-600/35 to-amber-800/45 border-orange-400/60 hover:from-orange-500/55 hover:to-amber-700/55 text-orange-200 shadow-lg shadow-orange-950/40',
+          subOff: 'text-orange-100/80',
           badgeOn: 'bg-slate-950/20 text-slate-950',
-          badgeOff: 'bg-slate-950/45 text-orange-200/80 border border-orange-400/25',
+          badgeOff: 'bg-slate-950/40 text-orange-100 border border-orange-300/35',
         }
       };
       const pal = palettes[theme] || palettes.sky;
@@ -5738,15 +5876,15 @@
       } else if (icon === 'temp') {
         svgHtml = `
           <svg class="w-9 h-9 sm:w-10 sm:h-10 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" fill="currentColor" fill-opacity="0.22" />
-            <circle cx="11.5" cy="17.5" r="2" fill="currentColor" />
+            <path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" fill="currentColor" fill-opacity="0.45" />
+            <circle cx="11.5" cy="17.5" r="2.2" fill="currentColor" />
             <path d="M17.5 6.5h2.5M17.5 10h2" />
           </svg>`;
       } else if (icon === 'plug') {
         svgHtml = `
           <svg class="w-9 h-9 sm:w-10 sm:h-10 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 3v5M15 3v5" />
-            <path d="M6 8h12v3a6 6 0 01-12 0V8z" fill="currentColor" fill-opacity="0.22" />
+            <path d="M6 8h12v3a6 6 0 01-12 0V8z" fill="currentColor" fill-opacity="0.45" />
             <path d="M12 17v4" />
           </svg>`;
       }
@@ -6265,6 +6403,25 @@
       if (tuyaList) {
         const items = [];
 
+        // 0) Sensor de Temperatura y Humedad (Smart Life / Tuya) para el widget del plano 3D
+        const csId = (state.climateSensor && state.climateSensor.tuyaId) || '';
+        if (csId) linkedSmartLifeCount++;
+        items.push(`
+          <div class="bg-slate-950/85 border ${csId ? 'border-cyan-500/45' : 'border-slate-800'} rounded-xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-white truncate">🌡️ Sensor Temperatura y Humedad</label>
+              <div class="flex items-center gap-1 shrink-0">
+                ${csId ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">Vinculado</span>' : '<span class="text-[10px] text-slate-500">Plano 3D</span>'}
+                ${csId ? `<button type="button" onclick="updateClimateSensorTuyaId('')" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Quitar</button>` : ''}
+              </div>
+            </div>
+            <input type="text" value="${csId.replace(/"/g, '&quot;')}"
+              placeholder="Pega aquí el Device ID cuando te llegue el sensor..."
+              onchange="updateClimateSensorTuyaId(this.value)"
+              class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500" />
+          </div>
+        `);
+
         // 1) Dispositivos Smart Life personalizados (editables y borrables)
         (state.customSmartLifeDevices || []).forEach(dev => {
           if (dev.tuyaIds) linkedSmartLifeCount++;
@@ -6567,6 +6724,8 @@
         renderAllUI();
         renderWebhooksConfig();
         animate3D(0);
+        updatePlanClock();
+        setInterval(updatePlanClock, 1000);
         initFirebaseRealtimeSync();
         startLiveSyncLoop();
         if (isHostedRemotely() && !state.simulationMode) {
