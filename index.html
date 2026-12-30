@@ -58,6 +58,9 @@
 
   <!-- Three.js r128 para renderizado 3D arquitectónico interactivo -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Firebase SDK (Cloud Firestore para sincronización instantánea entre móvil, tablet y PC) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     html, body {
       -webkit-tap-highlight-color: transparent;
@@ -180,18 +183,11 @@
 
           <!-- Controles flotantes de Cámara (Arriba izquierda) -->
           <div class="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex flex-wrap items-center gap-1 sm:gap-1.5">
-            <button onclick="setCameraPreset('iso')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+            <button onclick="setCameraPreset('iso')" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               3D
             </button>
-            <button onclick="setCameraPreset('top')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
+            <button onclick="setCameraPreset('top')" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
               Planta
-            </button>
-            <button onclick="setCameraPreset('front')" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
-              Perspectiva
-            </button>
-            <button id="btnTogglePanMode" type="button" onclick="togglePanMode()" title="Alternar entre rotar o mover el plano con 1 dedo (con 2 dedos puedes acercar y mover siempre)"
-              class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-[10px] sm:text-[11px] font-medium text-slate-200 transition-all shadow">
-              ✋ Mover
             </button>
           </div>
 
@@ -206,21 +202,17 @@
             </button>
           </div>
 
-          <!-- Zoom +/- rápido para pantallas táctiles (Abajo derecha) -->
-          <div class="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 flex flex-col gap-1.5">
-            <button onclick="zoomCamera(-1.8)" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Acercar">+</button>
-            <button onclick="zoomCamera(1.8)" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 sm:backdrop-blur border border-slate-700/80 text-white font-bold text-base shadow flex items-center justify-center" aria-label="Alejar">−</button>
-          </div>
-
-          <!-- Indicador de ayuda (Abajo izquierda) -->
-          <div class="absolute bottom-3 left-3 z-10 pointer-events-none hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/75 backdrop-blur border border-slate-800/80 text-[11px] text-slate-400">
-            <span>🖱️ Arrastra: rotar</span>
-            <span>•</span>
-            <span>✋ Clic dcho: mover</span>
-            <span>•</span>
-            <span>⚙️ Rueda: zoom</span>
-            <span>•</span>
-            <span>💡 Clic en estancia: luz ON/OFF</span>
+          <!-- Barra de brillo ambiental del plano 3D (Abajo izquierda) -->
+          <div id="ambientLightControl"
+            onmousedown="event.stopPropagation()"
+            ontouchstart="event.stopPropagation()"
+            class="absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 z-10 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-lg">
+            <span class="text-xs leading-none" title="Brillo del plano">🔆</span>
+            <input id="ambientLightSlider" type="range" min="0" max="100" step="1" value="35"
+              aria-label="Brillo ambiental del plano"
+              oninput="setAmbientLevel(this.value)"
+              onchange="commitAmbientLevel(this.value)"
+              class="w-20 sm:w-28 accent-amber-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg" />
           </div>
 
           <!-- Barra flotante de intensidad y tono blanco sobre el plano 3D (Comedor Abajo) -->
@@ -272,10 +264,10 @@
       </div>
     </section>
 
-    <!-- ==================== VISTA 2: HABITACIONES (MODO APP) ==================== -->
-    <section id="viewRooms" class="hidden max-w-lg mx-auto sm:max-w-none">
-      <div id="roomsConfigGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-        <!-- Generado dinámicamente en modo app -->
+    <!-- ==================== VISTA 2: HABITACIONES (SÚPER APP POR SECCIONES) ==================== -->
+    <section id="viewRooms" class="hidden max-w-2xl mx-auto sm:max-w-none space-y-3">
+      <div id="roomsConfigGrid" class="space-y-3">
+        <!-- Generado dinámicamente: secciones cuadradas estilo súper app o vista interior -->
       </div>
     </section>
 
@@ -332,6 +324,21 @@
           <p id="tuyaBridgeStatus" class="text-xs text-slate-400">
             En Vercel se conecta automáticamente a <code class="text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded">/api/tuya</code> (si pusiste <code class="text-amber-300 bg-slate-900 px-1.5 py-0.5 rounded">APP_PIN</code>, escríbelo una vez). En Modo Real sincroniza el estado de Smart Life automáticamente cada 5 s entre móvil, tablet y PC.
           </p>
+        </div>
+
+        <!-- Estado de sincronización en tiempo real con Firebase Cloud Firestore -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-base shrink-0">☁️</span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white leading-tight">Sincronización en vivo (Firebase)</p>
+              <p id="firebaseSyncStatus" class="text-[11px] text-slate-400 truncate">Conectando con mi-casa-3d-7d7f8...</p>
+            </div>
+          </div>
+          <button type="button" onclick="forcePushCloudState()"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-sky-300 transition-colors shrink-0">
+            ⬆️ Subir ajustes de este dispositivo
+          </button>
         </div>
       </div>
 
@@ -458,23 +465,132 @@
     </div>
   </div>
 
-  <!-- Modal para editar nombres de habitaciones y dispositivos -->
+  <!-- Modal unificado para editar cualquier dispositivo (nombre, sección, Smart Life, Alexa y borrar) -->
   <div id="renameModal" onclick="if(event.target===this) closeRenameModal()"
-    class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <form onsubmit="event.preventDefault(); saveRenameModal();"
+      class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-base font-bold text-white">Editar nombre</h3>
+        <h3 id="editDeviceModalTitle" class="text-base font-bold text-white">✏️ Editar dispositivo</h3>
         <button type="button" onclick="closeRenameModal()" aria-label="Cerrar"
           class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center">✕</button>
       </div>
-      <input id="renameInput" type="text" maxlength="32" placeholder="Nombre de la estancia..."
-        onkeydown="if(event.key==='Enter'){event.preventDefault();saveRenameModal();}else if(event.key==='Escape'){closeRenameModal();}"
-        class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500" />
-      <div class="flex items-center justify-end gap-2">
-        <button type="button" onclick="closeRenameModal()"
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre</label>
+          <input id="renameInput" type="text" maxlength="36" placeholder="Nombre del dispositivo..."
+            onkeydown="if(event.key==='Escape'){closeRenameModal();}"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Sección en Habitaciones</label>
+          <select id="editDeviceSectionSelect"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white">
+          </select>
+        </div>
+
+        <!-- Campos Smart Life (opcional según tipo) -->
+        <div id="editDeviceSmartLifeWrap" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold text-emerald-300 mb-1">⚡ Device ID(s) Smart Life (Tuya)</label>
+            <input id="editDeviceTuyaIdsInput" type="text" placeholder="Ej: 818006702cf432dee9b6, 170748022cf432deecca"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+          <div id="editDeviceLightFlagsWrap" class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 cursor-pointer select-none">
+              <input id="editDeviceDimmableCheck" type="checkbox" class="accent-amber-400 w-4 h-4" />
+              <span class="text-xs text-slate-200">Regulable (%)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 cursor-pointer select-none">
+              <input id="editDeviceTunableCheck" type="checkbox" class="accent-sky-400 w-4 h-4" />
+              <span class="text-xs text-slate-200">Cálido / Frío</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Campos Webhooks Alexa / Voice Monkey -->
+        <div id="editDeviceAlexaWrap" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <p class="text-xs font-semibold text-sky-300">🗣️ Webhooks Alexa / Voice Monkey</p>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Encender</label>
+            <input id="editDeviceOnUrlInput" type="url" placeholder="https://api-v3.voicemonkey.io/trigger?..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Apagar</label>
+            <input id="editDeviceOffUrlInput" type="url" placeholder="https://api-v3.voicemonkey.io/trigger?..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2 text-base sm:text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <button id="editDeviceDeleteBtn" type="button" onclick="deleteEditingDevice()"
+          class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-xs font-bold text-rose-300 transition-colors">
+          🗑️ Borrar
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeRenameModal()"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">Cancelar</button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-amber-400/20">Guardar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal para crear / editar una sección personalizada en Habitaciones -->
+  <div id="sectionModal" onclick="if(event.target===this) closeSectionModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="event.preventDefault(); saveSectionModal();"
+      class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="sectionModalTitle" class="text-base font-bold text-white">Nueva sección</h3>
+        <button type="button" onclick="closeSectionModal()" aria-label="Cerrar"
+          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la sección</label>
+          <input id="sectionNameInput" type="text" maxlength="24" required placeholder="Ej: Multimedia, Salón, Seguridad..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-slate-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Icono</label>
+          <div id="sectionIconPicker" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Color</label>
+          <div id="sectionColorPicker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeSectionModal()"
           class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">Cancelar</button>
-        <button type="button" onclick="saveRenameModal()"
-          class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-amber-400/20">Guardar</button>
+        <button type="submit"
+          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-sky-500/20">Guardar sección</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal de confirmación de borrado -->
+  <div id="confirmDeleteModal" onclick="if(event.target===this) closeConfirmDeleteModal()"
+    class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs sm:max-w-sm bg-slate-900 border border-rose-500/40 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-lg shrink-0">🗑️</div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirmDeleteTitle" class="text-sm sm:text-base font-bold text-white leading-snug">¿Borrar dispositivo?</h3>
+          <p id="confirmDeleteDesc" class="text-xs text-slate-400 mt-1 leading-relaxed">Esta acción eliminará el elemento de tu lista activa.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmDeleteModal()"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors">Cancelar</button>
+        <button type="button" onclick="confirmPendingDelete()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition-colors shadow-lg shadow-rose-600/25">Sí, borrar</button>
       </div>
     </div>
   </div>
@@ -540,6 +656,13 @@
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Icono</label>
           <div id="addDevIconPicker" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Sección en Habitaciones</label>
+          <select id="addDevSectionSelect"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base sm:text-sm text-white">
+          </select>
         </div>
 
         <!-- Campos Smart Life -->
@@ -895,8 +1018,20 @@
       return isHostedRemotely() ? `${window.location.origin}/api/tuya` : 'http://localhost:8787/api/tuya';
     }
 
+    const DEFAULT_SECTIONS = [
+      { id: 'iluminacion', name: 'Iluminación', icon: 'bulb', theme: 'amber', builtin: true },
+      { id: 'temperatura', name: 'Temperatura', icon: 'temp', theme: 'sky', builtin: true },
+      { id: 'enchufes', name: 'Enchufes', icon: 'plug', theme: 'emerald', builtin: true }
+    ];
+
+    function cloneDefaultSections() {
+      return JSON.parse(JSON.stringify(DEFAULT_SECTIONS));
+    }
+
     let state = {
       rooms: [],
+      sections: [],
+      activeSectionId: null,
       customModes: [],
       customSmartLifeDevices: [],
       customAlexaDevices: [],
@@ -906,6 +1041,7 @@
       selectedZoneId: 'top',
       simulationMode: !isHostedRemotely(),
       isNightMode: true,
+      ambientLevel: 35,
       showLabels: true,
       showFloatingDimmer: false,
       floatingACRoomId: null,
@@ -921,55 +1057,87 @@
       return JSON.parse(JSON.stringify(DEFAULT_ROOMS));
     }
 
+    function mergePersistedHomeData(parsed) {
+      const defaults = cloneDefaultRooms();
+      const savedMap = new Map((parsed.rooms || []).map(r => [r.id, r]));
+
+      state.rooms = defaults.map(defRoom => {
+        const saved = savedMap.get(defRoom.id);
+        if (!saved) return defRoom;
+
+        const savedZonesMap = new Map((saved.lightZones || []).map(z => [z.id, z]));
+        defRoom.lightZones = defRoom.lightZones.map(dz => {
+          const sz = savedZonesMap.get(dz.id);
+          if (!sz) return dz;
+          return {
+            ...dz,
+            name: (typeof sz.name === 'string' && sz.name.trim()) ? sz.name.trim() : dz.name,
+            lightOn: typeof sz.lightOn === 'boolean' ? sz.lightOn : dz.lightOn,
+            dimmable: typeof sz.dimmable === 'boolean' ? sz.dimmable : dz.dimmable,
+            tunableWhite: typeof sz.tunableWhite === 'boolean' ? sz.tunableWhite : dz.tunableWhite,
+            brightness: typeof sz.brightness === 'number' ? sz.brightness : dz.brightness,
+            colorTemp: typeof sz.colorTemp === 'number' ? sz.colorTemp : (typeof dz.colorTemp === 'number' ? dz.colorTemp : 25),
+            tuyaIds: typeof sz.tuyaIds === 'string' ? sz.tuyaIds.trim() : (dz.tuyaIds || ''),
+            sectionId: (typeof sz.sectionId === 'string' && sz.sectionId.trim()) ? sz.sectionId.trim() : 'iluminacion',
+            hidden: Boolean(sz.hidden)
+          };
+        });
+
+        return {
+          ...defRoom,
+          name: (typeof saved.name === 'string' && saved.name.trim()) ? saved.name.trim() : defRoom.name,
+          acName: (typeof saved.acName === 'string' && saved.acName.trim()) ? saved.acName.trim() : defRoom.acName,
+          acSectionId: (typeof saved.acSectionId === 'string' && saved.acSectionId.trim()) ? saved.acSectionId.trim() : 'temperatura',
+          acHidden: Boolean(saved.acHidden),
+          hasLight: typeof saved.hasLight === 'boolean' ? saved.hasLight : defRoom.hasLight,
+          hasAC: typeof saved.hasAC === 'boolean' ? saved.hasAC : defRoom.hasAC,
+          acOn: typeof saved.acOn === 'boolean' ? saved.acOn : defRoom.acOn,
+          acTemp: typeof saved.acTemp === 'number' ? saved.acTemp : defRoom.acTemp,
+          acMode: saved.acMode || defRoom.acMode,
+          acFanSpeed: normalizeFanSpeed(saved.acFanSpeed || defRoom.acFanSpeed),
+          hasHeater: typeof defRoom.hasHeater === 'boolean' ? defRoom.hasHeater : Boolean(saved.hasHeater),
+          heaterOn: typeof saved.heaterOn === 'boolean' ? saved.heaterOn : Boolean(defRoom.heaterOn),
+          heaterName: (typeof saved.heaterName === 'string' && saved.heaterName.trim()) ? saved.heaterName.trim() : (defRoom.heaterName || 'Estufa'),
+          heaterTuyaIds: typeof saved.heaterTuyaIds === 'string' ? saved.heaterTuyaIds.trim() : (defRoom.heaterTuyaIds || ''),
+          heaterSectionId: (typeof saved.heaterSectionId === 'string' && saved.heaterSectionId.trim()) ? saved.heaterSectionId.trim() : 'temperatura',
+          heaterHidden: Boolean(saved.heaterHidden),
+          webhooks: { ...defRoom.webhooks, ...(saved.webhooks || {}) }
+        };
+      });
+
+      const baseSections = cloneDefaultSections();
+      if (Array.isArray(parsed.sections) && parsed.sections.length > 0) {
+        const byId = new Map(parsed.sections.map(s => [s.id, s]));
+        const merged = baseSections.map(ds => byId.has(ds.id) ? { ...ds, ...byId.get(ds.id), builtin: true } : ds);
+        parsed.sections.forEach(s => {
+          if (s && s.id && !merged.some(m => m.id === s.id)) merged.push(s);
+        });
+        state.sections = merged;
+      } else {
+        state.sections = baseSections;
+      }
+
+      state.customModes = Array.isArray(parsed.customModes) && parsed.customModes.length > 0
+        ? parsed.customModes
+        : cloneDefaultModes();
+      state.customSmartLifeDevices = Array.isArray(parsed.customSmartLifeDevices) ? parsed.customSmartLifeDevices.map(d => ({
+        ...d,
+        sectionId: d.sectionId || ((d.icon === '🔥' || d.icon === '❄️') ? 'temperatura' : (d.icon === '💡' ? 'iluminacion' : 'enchufes'))
+      })) : [];
+      state.customAlexaDevices = Array.isArray(parsed.customAlexaDevices) ? parsed.customAlexaDevices.map(d => ({
+        ...d,
+        sectionId: d.sectionId || ((d.icon === '🔥' || d.icon === '❄️') ? 'temperatura' : (d.icon === '💡' ? 'iluminacion' : 'enchufes'))
+      })) : [];
+
+      return savedMap;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          const defaults = cloneDefaultRooms();
-          const savedMap = new Map((parsed.rooms || []).map(r => [r.id, r]));
-
-          state.rooms = defaults.map(defRoom => {
-            const saved = savedMap.get(defRoom.id);
-            if (!saved) return defRoom;
-
-            const savedZonesMap = new Map((saved.lightZones || []).map(z => [z.id, z]));
-            defRoom.lightZones = defRoom.lightZones.map(dz => {
-              const sz = savedZonesMap.get(dz.id);
-              if (!sz) return dz;
-              return {
-                ...dz,
-                name: (typeof sz.name === 'string' && sz.name.trim()) ? sz.name.trim() : dz.name,
-                lightOn: typeof sz.lightOn === 'boolean' ? sz.lightOn : dz.lightOn,
-                brightness: dz.dimmable && typeof sz.brightness === 'number' ? sz.brightness : dz.brightness,
-                colorTemp: dz.tunableWhite && typeof sz.colorTemp === 'number' ? sz.colorTemp : dz.colorTemp,
-                tuyaIds: (typeof sz.tuyaIds === 'string' && sz.tuyaIds.trim()) ? sz.tuyaIds.trim() : (dz.tuyaIds || '')
-              };
-            });
-
-            return {
-              ...defRoom,
-              name: (typeof saved.name === 'string' && saved.name.trim()) ? saved.name.trim() : defRoom.name,
-              acName: (typeof saved.acName === 'string' && saved.acName.trim()) ? saved.acName.trim() : defRoom.acName,
-              hasLight: typeof saved.hasLight === 'boolean' ? saved.hasLight : defRoom.hasLight,
-              hasAC: typeof saved.hasAC === 'boolean' ? saved.hasAC : defRoom.hasAC,
-              acOn: typeof saved.acOn === 'boolean' ? saved.acOn : defRoom.acOn,
-              acTemp: typeof saved.acTemp === 'number' ? saved.acTemp : defRoom.acTemp,
-              acMode: saved.acMode || defRoom.acMode,
-              acFanSpeed: normalizeFanSpeed(saved.acFanSpeed || defRoom.acFanSpeed),
-              hasHeater: typeof defRoom.hasHeater === 'boolean' ? defRoom.hasHeater : Boolean(saved.hasHeater),
-              heaterOn: typeof saved.heaterOn === 'boolean' ? saved.heaterOn : Boolean(defRoom.heaterOn),
-              heaterName: (typeof saved.heaterName === 'string' && saved.heaterName.trim()) ? saved.heaterName.trim() : (defRoom.heaterName || 'Estufa'),
-              heaterTuyaIds: (typeof saved.heaterTuyaIds === 'string' && saved.heaterTuyaIds.trim()) ? saved.heaterTuyaIds.trim() : (defRoom.heaterTuyaIds || ''),
-              webhooks: { ...defRoom.webhooks, ...(saved.webhooks || {}) }
-            };
-          });
-
-          state.customModes = Array.isArray(parsed.customModes) && parsed.customModes.length > 0
-            ? parsed.customModes
-            : cloneDefaultModes();
-          state.customSmartLifeDevices = Array.isArray(parsed.customSmartLifeDevices) ? parsed.customSmartLifeDevices : [];
-          state.customAlexaDevices = Array.isArray(parsed.customAlexaDevices) ? parsed.customAlexaDevices : [];
+          const savedMap = mergePersistedHomeData(parsed);
           const defaultBridgeUrl = getDefaultTuyaBridgeUrl();
           let savedBridgeUrl = (typeof parsed.tuyaBridgeUrl === 'string' && parsed.tuyaBridgeUrl.trim())
             ? parsed.tuyaBridgeUrl.trim()
@@ -983,6 +1151,7 @@
           state.selectedRoomId = savedMap.has(parsed.selectedRoomId) ? parsed.selectedRoomId : 'comedor';
           state.simulationMode = typeof parsed.simulationMode === 'boolean' ? parsed.simulationMode : !isHostedRemotely();
           state.isNightMode = typeof parsed.isNightMode === 'boolean' ? parsed.isNightMode : true;
+          state.ambientLevel = typeof parsed.ambientLevel === 'number' ? Math.max(0, Math.min(100, parsed.ambientLevel)) : 35;
           state.showLabels = typeof parsed.showLabels === 'boolean' ? parsed.showLabels : true;
           state.floorScale = typeof parsed.floorScale === 'number' ? parsed.floorScale : 1.0;
           return;
@@ -991,6 +1160,7 @@
         console.warn('No se pudo cargar el estado guardado, usando valores por defecto:', err);
       }
       state.rooms = cloneDefaultRooms();
+      state.sections = cloneDefaultSections();
       state.customModes = cloneDefaultModes();
       state.customSmartLifeDevices = [];
       state.customAlexaDevices = [];
@@ -999,10 +1169,186 @@
       state.simulationMode = !isHostedRemotely();
     }
 
-    function saveState() {
+    // =========================================================================
+    // SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE CLOUD FIRESTORE
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAOFX1D6x1xIcezaAFyBTgW9OCKJY84ngA",
+      authDomain: "mi-casa-3d-7d7f8.firebaseapp.com",
+      projectId: "mi-casa-3d-7d7f8",
+      storageBucket: "mi-casa-3d-7d7f8.firebasestorage.app",
+      messagingSenderId: "348230864408",
+      appId: "1:348230864408:web:63b82314b26d86affc3d6d"
+    };
+    const CLIENT_INSTANCE_ID = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+    let firestoreDocRef = null;
+    let firebaseReady = false;
+    let isApplyingCloudState = false;
+    let cloudPushTimer = null;
+
+    function setFirebaseStatusUI(text, cls = 'text-slate-400') {
+      const el = document.getElementById('firebaseSyncStatus');
+      if (el) {
+        el.textContent = text;
+        el.className = `text-[11px] truncate ${cls}`;
+      }
+    }
+
+    // Serializa SOLO los datos editables y estados (sin arrays anidados de geometría 3D ni PIN)
+    function buildCloudSyncPayload() {
+      return {
+        rooms: state.rooms.map(r => ({
+          id: r.id,
+          name: r.name,
+          acName: r.acName || '',
+          acSectionId: r.acSectionId || 'temperatura',
+          acHidden: Boolean(r.acHidden),
+          hasLight: Boolean(r.hasLight),
+          hasAC: Boolean(r.hasAC),
+          acOn: Boolean(r.acOn),
+          acTemp: Number(r.acTemp || 22),
+          acMode: r.acMode || 'cool',
+          acFanSpeed: String(r.acFanSpeed || '2'),
+          hasHeater: Boolean(r.hasHeater),
+          heaterOn: Boolean(r.heaterOn),
+          heaterName: r.heaterName || '',
+          heaterTuyaIds: r.heaterTuyaIds || '',
+          heaterSectionId: r.heaterSectionId || 'temperatura',
+          heaterHidden: Boolean(r.heaterHidden),
+          webhooks: r.webhooks ? { ...r.webhooks } : {},
+          lightZones: r.lightZones.map(z => ({
+            id: z.id,
+            name: z.name,
+            lightOn: Boolean(z.lightOn),
+            dimmable: Boolean(z.dimmable),
+            tunableWhite: Boolean(z.tunableWhite),
+            brightness: Number(typeof z.brightness === 'number' ? z.brightness : 100),
+            colorTemp: Number(typeof z.colorTemp === 'number' ? z.colorTemp : 25),
+            tuyaIds: z.tuyaIds || '',
+            sectionId: z.sectionId || 'iluminacion',
+            hidden: Boolean(z.hidden)
+          }))
+        })),
+        sections: getSectionsList().map(s => ({
+          id: s.id,
+          name: s.name,
+          icon: s.icon,
+          theme: s.theme || 'sky',
+          builtin: Boolean(s.builtin)
+        })),
+        customModes: (state.customModes || []).map(m => ({ ...m })),
+        customSmartLifeDevices: (state.customSmartLifeDevices || []).map(d => ({ ...d })),
+        customAlexaDevices: (state.customAlexaDevices || []).map(d => ({ ...d })),
+        updatedBy: CLIENT_INSTANCE_ID,
+        updatedAt: Date.now()
+      };
+    }
+
+    function scheduleCloudSyncPush(immediate = false) {
+      if (!firebaseReady || !firestoreDocRef || isApplyingCloudState) return;
+      clearTimeout(cloudPushTimer);
+      const doPush = async () => {
+        try {
+          await firestoreDocRef.set(buildCloudSyncPayload(), { merge: true });
+          const ts = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          setFirebaseStatusUI(`✅ Sincronizado en tiempo real (${ts})`, 'text-emerald-400');
+        } catch (err) {
+          console.warn('Error guardando en Firebase Firestore:', err);
+          if (err && err.code === 'permission-denied') {
+            setFirebaseStatusUI('⚠️ Permiso denegado: revisa las reglas de Firestore Database', 'text-amber-300');
+          } else {
+            setFirebaseStatusUI(`⚠️ Error nube: ${err.message || err.code}`, 'text-rose-400');
+          }
+        }
+      };
+      if (immediate) doPush();
+      else cloudPushTimer = setTimeout(doPush, 180);
+    }
+
+    async function forcePushCloudState() {
+      if (!firestoreDocRef) {
+        showToast('⚠️ Firebase aún no está listo');
+        return;
+      }
+      firebaseReady = true;
+      await firestoreDocRef.set(buildCloudSyncPayload(), { merge: true })
+        .then(() => {
+          const ts = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          setFirebaseStatusUI(`✅ Subido a la nube (${ts})`, 'text-emerald-400');
+          showToast('☁️ Ajustes subidos a todos tus dispositivos');
+        })
+        .catch(err => {
+          setFirebaseStatusUI(`❌ ${err.message || err.code}`, 'text-rose-400');
+          showToast('❌ Activa Firestore Database en Firebase Console');
+        });
+    }
+
+    function initFirebaseRealtimeSync() {
+      if (typeof firebase === 'undefined' || !firebase.firestore) {
+        setFirebaseStatusUI('Sin conexión al SDK de Firebase', 'text-slate-500');
+        return;
+      }
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        const db = firebase.firestore();
+        firestoreDocRef = db.collection('homes').doc('mi_piso_3d');
+
+        let initializedFromCloud = false;
+        firestoreDocRef.onSnapshot(
+          snap => {
+            firebaseReady = true;
+            if (!snap.exists) {
+              if (!initializedFromCloud) {
+                initializedFromCloud = true;
+                scheduleCloudSyncPush(true);
+              }
+              return;
+            }
+            initializedFromCloud = true;
+            const data = snap.data();
+            if (!data) return;
+
+            const ts = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            setFirebaseStatusUI(`✅ Sincronizado en tiempo real (${ts})`, 'text-emerald-400');
+
+            // Ignorar nuestro propio eco local
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            if (data.updatedBy === CLIENT_INSTANCE_ID) return;
+
+            isApplyingCloudState = true;
+            try {
+              mergePersistedHomeData(data);
+              labelDomMap.forEach(el => { el.dataset.sig = ''; });
+              saveState({ skipCloud: true });
+              syncAllRooms3D();
+              renderAllUI();
+              renderWebhooksConfig();
+            } finally {
+              isApplyingCloudState = false;
+            }
+          },
+          err => {
+            console.warn('Firebase Firestore listener error:', err);
+            if (err && (err.code === 'permission-denied' || err.code === 'failed-precondition' || err.code === 'not-found')) {
+              setFirebaseStatusUI('⚠️ Crea "Firestore Database" (Modo de prueba) en Firebase Console', 'text-amber-300');
+            } else {
+              setFirebaseStatusUI(`⚠️ Firebase sin conexión (${err.code || 'offline'})`, 'text-amber-300');
+            }
+          }
+        );
+      } catch (err) {
+        console.warn('No se pudo inicializar Firebase:', err);
+        setFirebaseStatusUI('⚠️ Error al iniciar Firebase', 'text-rose-400');
+      }
+    }
+
+    function saveState(opts = {}) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           rooms: state.rooms,
+          sections: state.sections,
           customModes: state.customModes,
           customSmartLifeDevices: state.customSmartLifeDevices,
           customAlexaDevices: state.customAlexaDevices,
@@ -1011,11 +1357,15 @@
           selectedRoomId: state.selectedRoomId,
           simulationMode: state.simulationMode,
           isNightMode: state.isNightMode,
+          ambientLevel: state.ambientLevel,
           showLabels: state.showLabels,
           floorScale: state.floorScale
         }));
       } catch (err) {
         console.warn('No se pudo guardar en localStorage:', err);
+      }
+      if (!opts.skipCloud && !isApplyingCloudState) {
+        scheduleCloudSyncPush(false);
       }
     }
 
@@ -2304,13 +2654,13 @@
       addWallSegment(5.8, 0.0, 5.8, 2.7);
       addWallSegment(5.8, 2.7, 5.1, 2.7);
       addWallSegment(5.1, 2.7, 5.1, 3.3);
-      // Puerta Cuarto (despacho)
+      // Puerta Cuarto (despacho) — abre hacia adentro
       addWallSegment(3.5, 3.3, 5.1, 3.3, {
-        openings: [{ type: 'door', at: 0.65, width: 0.80, hinge: 'start', swing: -1, openAngle: 0.72 }]
+        openings: [{ type: 'door', at: 0.65, width: 0.80, hinge: 'start', swing: 1, openAngle: 0.72 }]
       });
-      // Separación Pasillo / Comedor (puerta acristalada recta en x = 5.1)
+      // Separación Pasillo / Comedor (puerta acristalada recta en x = 5.1 — bisagra en el otro marco, abre hacia el comedor)
       addWallSegment(5.1, 3.3, 5.1, 5.8, {
-        openings: [{ type: 'glassDoor', at: 1.20, width: 0.86, hinge: 'start', swing: 1, openAngle: 0.62 }]
+        openings: [{ type: 'glassDoor', at: 1.20, width: 0.86, hinge: 'end', swing: -1, openAngle: 0.62 }]
       });
       // Separación Comedor / Cocina (paso con marco sapelly como en el vídeo)
       addWallSegment(8.8, 0.0, 8.8, 5.8, {
@@ -2320,15 +2670,15 @@
       addWallSegment(8.8, 6.4, 11.0, 6.4, {
         openings: [{ type: 'arch', at: 1.10, width: 0.88 }]
       });
-      // Separación Dormitorio / Pasillo (puerta sapelly)
+      // Separación Dormitorio / Pasillo (puerta sapelly — abre hacia adentro y desde el otro marco)
       addWallSegment(3.5, 3.3, 3.5, 4.9, {
-        openings: [{ type: 'door', at: 0.70, width: 0.80, hinge: 'start', swing: 1, openAngle: 0.65 }]
+        openings: [{ type: 'door', at: 0.70, width: 0.80, hinge: 'end', swing: 1, openAngle: 0.65 }]
       });
       // Separación Dormitorio / Lavabo
       addWallSegment(2.1, 4.9, 3.5, 4.9);
-      // Separación Lavabo / Pasillo (puerta sapelly)
+      // Separación Lavabo / Pasillo (puerta sapelly — abre hacia adentro)
       addWallSegment(3.5, 4.9, 3.5, 7.9, {
-        openings: [{ type: 'door', at: 1.25, width: 0.78, hinge: 'end', swing: -1, openAngle: 0.65 }]
+        openings: [{ type: 'door', at: 1.25, width: 0.78, hinge: 'end', swing: 1, openAngle: 0.65 }]
       });
     }
 
@@ -2795,7 +3145,8 @@
 
           // Contraste de suelo por zona (para habitaciones multi-zona como Comedor Arriba/Abajo)
           if (zObj.zoneFloorMat) {
-            const offShade = state.isNightMode ? 0.46 : 0.78;
+            const ambF = (typeof state.ambientLevel === 'number' ? state.ambientLevel : 35) / 100;
+            const offShade = state.isNightMode ? (0.34 + ambF * 0.48) : (0.72 + ambF * 0.22);
             const zFactor = offShade + (1.0 - offShade) * level;
             const tint = new THREE.Color(lightHex);
             const rC = zFactor * (1 - 0.14 * level + 0.14 * level * tint.r);
@@ -2805,9 +3156,10 @@
           }
         });
 
-        // Contraste del suelo de la estancia: tenue/apagado por defecto, luminoso y cálido al encender
+        // Contraste del suelo de la estancia: ajustable con la barra de brillo ambiental
         if (obj.floorMesh && obj.floorMesh.material && room.lightZones.length === 1) {
-          const offShade = state.isNightMode ? 0.46 : 0.78;
+          const ambF = (typeof state.ambientLevel === 'number' ? state.ambientLevel : 35) / 100;
+          const offShade = state.isNightMode ? (0.34 + ambF * 0.48) : (0.72 + ambF * 0.22);
           const floorFactor = offShade + (1.0 - offShade) * maxRoomPower;
           obj.floorMesh.material.color.setRGB(floorFactor, floorFactor * 0.985, floorFactor * 0.95);
         }
@@ -2877,22 +3229,40 @@
       markSceneDirty();
     }
 
-    // Iluminación Día / Noche (tenue por defecto para que cada habitación encendida destaque con fuerza)
+    // Iluminación Día / Noche + barra de brillo ambiental del plano 3D
+    function setAmbientLevel(val) {
+      state.ambientLevel = Math.max(0, Math.min(100, Number(val)));
+      applyDayNightLighting();
+      syncAllRooms3D();
+    }
+
+    function commitAmbientLevel(val) {
+      state.ambientLevel = Math.max(0, Math.min(100, Number(val)));
+      applyDayNightLighting();
+      syncAllRooms3D();
+      saveState({ skipCloud: true });
+    }
+
     function applyDayNightLighting() {
       if (!scene) return;
       const iconEl = document.getElementById('dayNightIcon');
       const labelEl = document.getElementById('dayNightLabel');
+      const sliderEl = document.getElementById('ambientLightSlider');
+      const ambLevel = typeof state.ambientLevel === 'number' ? state.ambientLevel : 35;
+      if (sliderEl && Number(sliderEl.value) !== ambLevel) sliderEl.value = ambLevel;
+      const ambF = ambLevel / 100;
 
       if (state.isNightMode) {
         scene.background.setHex(0x09101d);
         if (scene.fog) scene.fog.color.setHex(0x09101d);
         ambientLight.color.setHex(0x94a3b8);
-        ambientLight.intensity = 0.24;
-        hemiLight.color.setHex(0x94a3b8);
+        ambientLight.intensity = 0.14 + ambF * 0.58;
+        hemiLight.color.setHex(0xb8c7da);
         hemiLight.groundColor.setHex(0x0f172a);
-        hemiLight.intensity = 0.18;
-        sunLight.color.setHex(0xcbd5e1);
-        sunLight.intensity = 0.18;
+        hemiLight.intensity = 0.10 + ambF * 0.44;
+        sunLight.color.setHex(0xdbeafe);
+        sunLight.intensity = 0.10 + ambF * 0.42;
+        if (renderer) renderer.toneMappingExposure = 0.96 + ambF * 0.28;
         if (groundMesh && groundMesh.material) {
           groundMesh.material.map = createProceduralTexture('exteriorGridNight');
           groundMesh.material.needsUpdate = true;
@@ -2905,12 +3275,13 @@
         scene.background.setHex(0x94a3b8);
         if (scene.fog) scene.fog.color.setHex(0x94a3b8);
         ambientLight.color.setHex(0xf8fafc);
-        ambientLight.intensity = 0.58;
+        ambientLight.intensity = 0.42 + ambF * 0.36;
         hemiLight.color.setHex(0xffffff);
         hemiLight.groundColor.setHex(0x475569);
-        hemiLight.intensity = 0.42;
+        hemiLight.intensity = 0.30 + ambF * 0.26;
         sunLight.color.setHex(0xfff7ed);
-        sunLight.intensity = 0.62;
+        sunLight.intensity = 0.48 + ambF * 0.32;
+        if (renderer) renderer.toneMappingExposure = 1.00 + ambF * 0.16;
         if (groundMesh && groundMesh.material) {
           groundMesh.material.map = createProceduralTexture('exteriorGridDay');
           groundMesh.material.needsUpdate = true;
@@ -3142,13 +3513,15 @@
         zoomCamera(e.deltaY > 0 ? 1.15 : -1.15);
       }, { passive: false });
 
-      // Soporte táctil fluido: 1 dedo rota (o mueve si "Mover" está activo); 2 dedos acercan/alejan Y mueven libremente
+      // Soporte táctil natural en móvil/tablet:
+      // - 1 dedo: mover libremente por las habitaciones (y toque corto enciende/apaga luz)
+      // - 2 dedos: efecto 3D (rotar e inclinar) + pellizco para acercar/alejar
       container.addEventListener('touchstart', e => {
         lastTouchInteraction = Date.now();
         if (e.touches.length === 1) {
           const t = e.touches[0];
           camState.isDragging = true;
-          camState.isPanning = Boolean(camState.panMode);
+          camState.isPanning = true;
           camState.pointerMoved = false;
           camState.downX = t.clientX;
           camState.downY = t.clientY;
@@ -3156,7 +3529,7 @@
           camState.lastY = t.clientY;
         } else if (e.touches.length === 2) {
           camState.isDragging = false;
-          camState.isPanning = true;
+          camState.isPanning = false;
           camState.pointerMoved = true;
           camState.pinchDist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
@@ -3178,13 +3551,7 @@
             camState.pointerMoved = true;
           }
           if (camState.pointerMoved) {
-            if (camState.isPanning) {
-              panCameraByPixels(dx, dy);
-            } else {
-              camState.targetTheta -= dx * 0.0095;
-              camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dy * 0.0085));
-              markSceneDirty();
-            }
+            panCameraByPixels(dx, dy);
           }
           camState.lastX = t.clientX;
           camState.lastY = t.clientY;
@@ -3198,7 +3565,11 @@
           const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
           if (camState.pinchDist > 0) {
             zoomCamera((camState.pinchDist - dist) * 0.036);
-            panCameraByPixels(midX - camState.pinchMidX, midY - camState.pinchMidY);
+            const dMidX = midX - camState.pinchMidX;
+            const dMidY = midY - camState.pinchMidY;
+            camState.targetTheta -= dMidX * 0.0095;
+            camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi - dMidY * 0.0085));
+            markSceneDirty();
           }
           camState.pinchDist = dist;
           camState.pinchMidX = midX;
@@ -3208,7 +3579,7 @@
 
       container.addEventListener('touchend', e => {
         lastTouchInteraction = Date.now();
-        if (camState.isDragging && !camState.pointerMoved && e.changedTouches.length === 1) {
+        if (camState.isDragging && !camState.pointerMoved && e.changedTouches.length === 1 && e.touches.length === 0) {
           if (e.cancelable) e.preventDefault();
           const t = e.changedTouches[0];
           pickRoomAt(t.clientX, t.clientY, container);
@@ -3592,35 +3963,116 @@
       renderAllUI();
     }
 
-    // Edición de nombres en las tarjetas de Habitaciones
+    // Edición completa de cualquier dispositivo (nombre, sección, Smart Life, Alexa y borrar)
     let renameTarget = null;
 
-    function openRenameModal(type, roomId, zoneId = null) {
-      const room = getRoomById(roomId);
-      if (!room) return;
+    function getSectionsList() {
+      return (Array.isArray(state.sections) && state.sections.length > 0) ? state.sections : cloneDefaultSections();
+    }
 
-      let currentName = room.name;
-      if (type === 'zone') {
-        const zone = room.lightZones.find(z => z.id === zoneId);
-        if (!zone) return;
-        currentName = room.lightZones.length > 1 ? zone.name : room.name;
-      } else if (type === 'ac') {
-        currentName = room.acName || `Aire ${room.name}`;
-      } else if (type === 'heater') {
-        currentName = room.heaterName || 'Estufa Dormitorio';
+    function populateSectionSelect(selectEl, selectedId) {
+      if (!selectEl) return;
+      const secs = getSectionsList();
+      const iconEmojiMap = { bulb: '💡', temp: '🌡️', plug: '🔌' };
+      selectEl.innerHTML = secs.map(s => {
+        const em = iconEmojiMap[s.icon] || s.icon || '📦';
+        return `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${em} ${s.name}</option>`;
+      }).join('');
+    }
+
+    function openRenameModal(type, roomId, zoneId = null) {
+      let currentName = '';
+      let currentSection = 'iluminacion';
+      let showSL = false;
+      let showFlags = false;
+      let showAlexa = false;
+      let curTuya = '';
+      let curDim = false;
+      let curTunable = false;
+      let curOnUrl = '';
+      let curOffUrl = '';
+
+      if (type === 'customSL') {
+        const dev = (state.customSmartLifeDevices || []).find(d => d.id === roomId);
+        if (!dev) return;
+        currentName = dev.name || '';
+        currentSection = dev.sectionId || 'enchufes';
+        showSL = true;
+        showFlags = true;
+        curTuya = dev.tuyaIds || '';
+        curDim = Boolean(dev.dimmable);
+        curTunable = Boolean(dev.tunableWhite);
+      } else if (type === 'customAlexa') {
+        const dev = (state.customAlexaDevices || []).find(d => d.id === roomId);
+        if (!dev) return;
+        currentName = dev.name || '';
+        currentSection = dev.sectionId || 'enchufes';
+        showAlexa = true;
+        curOnUrl = dev.onUrl || '';
+        curOffUrl = dev.offUrl || '';
+      } else {
+        const room = getRoomById(roomId);
+        if (!room) return;
+        if (type === 'zone') {
+          const zone = room.lightZones.find(z => z.id === zoneId);
+          if (!zone) return;
+          currentName = room.lightZones.length > 1 ? zone.name : room.name;
+          currentSection = zone.sectionId || 'iluminacion';
+          showSL = true;
+          showFlags = true;
+          showAlexa = true;
+          curTuya = zone.tuyaIds || '';
+          curDim = Boolean(zone.dimmable);
+          curTunable = Boolean(zone.tunableWhite);
+          curOnUrl = (room.webhooks && room.webhooks[zone.onKey]) || '';
+          curOffUrl = (room.webhooks && room.webhooks[zone.offKey]) || '';
+        } else if (type === 'ac') {
+          currentName = room.acName || `Aire ${room.name}`;
+          currentSection = room.acSectionId || 'temperatura';
+          showAlexa = true;
+          curOnUrl = (room.webhooks && room.webhooks.acOn) || '';
+          curOffUrl = (room.webhooks && room.webhooks.acOff) || '';
+        } else if (type === 'heater') {
+          currentName = room.heaterName || 'Estufa Dormitorio';
+          currentSection = room.heaterSectionId || 'temperatura';
+          showSL = true;
+          showFlags = false;
+          showAlexa = true;
+          curTuya = room.heaterTuyaIds || '';
+          curOnUrl = (room.webhooks && room.webhooks.heaterOn) || '';
+          curOffUrl = (room.webhooks && room.webhooks.heaterOff) || '';
+        }
       }
 
       renameTarget = { type, roomId, zoneId };
       const modal = document.getElementById('renameModal');
       const input = document.getElementById('renameInput');
-      if (modal && input) {
-        input.value = currentName;
-        modal.classList.remove('hidden');
-        setTimeout(() => {
-          input.focus();
-          input.select();
-        }, 30);
-      }
+      const secSel = document.getElementById('editDeviceSectionSelect');
+      const slWrap = document.getElementById('editDeviceSmartLifeWrap');
+      const flagsWrap = document.getElementById('editDeviceLightFlagsWrap');
+      const axWrap = document.getElementById('editDeviceAlexaWrap');
+
+      if (!modal || !input) return;
+      input.value = currentName;
+      populateSectionSelect(secSel, currentSection);
+
+      if (slWrap) slWrap.classList.toggle('hidden', !showSL);
+      if (flagsWrap) flagsWrap.classList.toggle('hidden', !showFlags);
+      if (axWrap) axWrap.classList.toggle('hidden', !showAlexa);
+
+      const tuyaInput = document.getElementById('editDeviceTuyaIdsInput');
+      if (tuyaInput) tuyaInput.value = curTuya;
+      const dimChk = document.getElementById('editDeviceDimmableCheck');
+      if (dimChk) dimChk.checked = curDim;
+      const tunChk = document.getElementById('editDeviceTunableCheck');
+      if (tunChk) tunChk.checked = curTunable;
+      const onInput = document.getElementById('editDeviceOnUrlInput');
+      if (onInput) onInput.value = curOnUrl;
+      const offInput = document.getElementById('editDeviceOffUrlInput');
+      if (offInput) offInput.value = curOffUrl;
+
+      modal.classList.remove('hidden');
+      setTimeout(() => { input.focus(); input.select(); }, 30);
     }
 
     function closeRenameModal() {
@@ -3634,39 +4086,314 @@
       const input = document.getElementById('renameInput');
       const newName = (input ? input.value : '').trim();
       if (!newName) {
-        showToast('Escribe un nombre válido', 'warning');
+        showToast('Escribe un nombre válido');
         return;
       }
 
-      const room = getRoomById(renameTarget.roomId);
-      if (!room) {
-        closeRenameModal();
-        return;
-      }
+      const secSel = document.getElementById('editDeviceSectionSelect');
+      const nextSection = (secSel ? secSel.value : '') || 'iluminacion';
+      const nextTuya = (document.getElementById('editDeviceTuyaIdsInput')?.value || '').trim();
+      const nextDim = Boolean(document.getElementById('editDeviceDimmableCheck')?.checked);
+      const nextTun = Boolean(document.getElementById('editDeviceTunableCheck')?.checked);
+      const nextOnUrl = (document.getElementById('editDeviceOnUrlInput')?.value || '').trim();
+      const nextOffUrl = (document.getElementById('editDeviceOffUrlInput')?.value || '').trim();
 
-      if (renameTarget.type === 'zone') {
-        const zone = room.lightZones.find(z => z.id === renameTarget.zoneId);
-        if (zone) {
-          if (room.lightZones.length > 1) {
-            zone.name = newName;
-          } else {
-            room.name = newName;
-            zone.name = `Luz ${newName}`;
-          }
+      if (renameTarget.type === 'customSL') {
+        const dev = (state.customSmartLifeDevices || []).find(d => d.id === renameTarget.roomId);
+        if (dev) {
+          dev.name = newName;
+          dev.sectionId = nextSection;
+          dev.tuyaIds = nextTuya;
+          dev.dimmable = nextDim;
+          dev.tunableWhite = nextTun;
         }
-      } else if (renameTarget.type === 'ac') {
-        room.acName = newName;
-      } else if (renameTarget.type === 'heater') {
-        room.heaterName = newName;
+      } else if (renameTarget.type === 'customAlexa') {
+        const dev = (state.customAlexaDevices || []).find(d => d.id === renameTarget.roomId);
+        if (dev) {
+          dev.name = newName;
+          dev.sectionId = nextSection;
+          dev.onUrl = nextOnUrl;
+          dev.offUrl = nextOffUrl;
+        }
+      } else {
+        const room = getRoomById(renameTarget.roomId);
+        if (!room) { closeRenameModal(); return; }
+
+        if (renameTarget.type === 'zone') {
+          const zone = room.lightZones.find(z => z.id === renameTarget.zoneId);
+          if (zone) {
+            if (room.lightZones.length > 1) {
+              zone.name = newName;
+            } else {
+              room.name = newName;
+              zone.name = `Luz ${newName}`;
+            }
+            zone.sectionId = nextSection;
+            zone.tuyaIds = nextTuya;
+            zone.dimmable = nextDim;
+            zone.tunableWhite = nextTun;
+            if (!room.webhooks) room.webhooks = {};
+            room.webhooks[zone.onKey] = nextOnUrl;
+            room.webhooks[zone.offKey] = nextOffUrl;
+          }
+        } else if (renameTarget.type === 'ac') {
+          room.acName = newName;
+          room.acSectionId = nextSection;
+          if (!room.webhooks) room.webhooks = {};
+          room.webhooks.acOn = nextOnUrl;
+          room.webhooks.acOff = nextOffUrl;
+        } else if (renameTarget.type === 'heater') {
+          room.heaterName = newName;
+          room.heaterSectionId = nextSection;
+          room.heaterTuyaIds = nextTuya;
+          if (!room.webhooks) room.webhooks = {};
+          room.webhooks.heaterOn = nextOnUrl;
+          room.webhooks.heaterOff = nextOffUrl;
+        }
       }
 
-      // Forzar refresco inmediato de etiquetas 3D
       labelDomMap.forEach(el => { el.dataset.sig = ''; });
+      saveState();
+      syncAllRooms3D();
+      renderAllUI();
+      renderWebhooksConfig();
+      showToast(`✅ "${newName}" actualizado`);
+      closeRenameModal();
+    }
 
+    let pendingDeleteCallback = null;
+
+    function requestDeleteConfirm(title, desc, onConfirm) {
+      pendingDeleteCallback = onConfirm;
+      const modal = document.getElementById('confirmDeleteModal');
+      const titleEl = document.getElementById('confirmDeleteTitle');
+      const descEl = document.getElementById('confirmDeleteDesc');
+      if (titleEl) titleEl.textContent = title || '¿Seguro que quieres borrar?';
+      if (descEl) descEl.textContent = desc || 'Esta acción eliminará el elemento de tu lista activa.';
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeConfirmDeleteModal() {
+      pendingDeleteCallback = null;
+      const modal = document.getElementById('confirmDeleteModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmPendingDelete() {
+      const cb = pendingDeleteCallback;
+      closeConfirmDeleteModal();
+      if (typeof cb === 'function') cb();
+    }
+
+    function getDeviceDisplayName(type, roomId, zoneId = null) {
+      if (type === 'customSL') {
+        const d = (state.customSmartLifeDevices || []).find(x => x.id === roomId);
+        return d ? d.name : 'este dispositivo';
+      }
+      if (type === 'customAlexa') {
+        const d = (state.customAlexaDevices || []).find(x => x.id === roomId);
+        return d ? d.name : 'este dispositivo';
+      }
+      const room = getRoomById(roomId);
+      if (!room) return 'este dispositivo';
+      if (type === 'zone') {
+        const z = room.lightZones.find(x => x.id === zoneId);
+        return z ? (room.lightZones.length > 1 ? z.name : room.name) : room.name;
+      }
+      if (type === 'ac') return room.acName || `Aire ${room.name}`;
+      if (type === 'heater') return room.heaterName || 'Estufa Dormitorio';
+      return room.name;
+    }
+
+    function deleteDeviceByTarget(type, roomId, zoneId = null) {
+      const devLabel = getDeviceDisplayName(type, roomId, zoneId);
+      requestDeleteConfirm(
+        `¿Borrar "${devLabel}"?`,
+        type === 'customSL' || type === 'customAlexa'
+          ? 'Se eliminará este dispositivo y sus enlaces de tu casa.'
+          : 'Se quitará de tu lista activa (podrás restaurarlo más adelante en Conexión si lo necesitas).',
+        () => {
+          if (type === 'customSL') {
+            executeDeleteCustomSmartLifeDevice(roomId);
+            return;
+          }
+          if (type === 'customAlexa') {
+            executeDeleteCustomAlexaDevice(roomId);
+            return;
+          }
+          const room = getRoomById(roomId);
+          if (!room) return;
+          if (type === 'zone') {
+            const zone = room.lightZones.find(z => z.id === zoneId);
+            if (zone) {
+              zone.hidden = true;
+              zone.tuyaIds = '';
+              if (room.webhooks) {
+                room.webhooks[zone.onKey] = '';
+                room.webhooks[zone.offKey] = '';
+              }
+            }
+          } else if (type === 'ac') {
+            room.acHidden = true;
+            if (room.webhooks) {
+              room.webhooks.acOn = '';
+              room.webhooks.acOff = '';
+            }
+          } else if (type === 'heater') {
+            room.heaterHidden = true;
+            room.heaterTuyaIds = '';
+            if (room.webhooks) {
+              room.webhooks.heaterOn = '';
+              room.webhooks.heaterOff = '';
+            }
+          }
+          saveState();
+          renderAllUI();
+          renderWebhooksConfig();
+          showToast(`🗑️ "${devLabel}" borrado`);
+        }
+      );
+    }
+
+    function deleteEditingDevice() {
+      if (!renameTarget) return;
+      const { type, roomId, zoneId } = renameTarget;
+      closeRenameModal();
+      deleteDeviceByTarget(type, roomId, zoneId);
+    }
+
+    function restoreHiddenBuiltinDevices() {
+      state.rooms.forEach(r => {
+        r.acHidden = false;
+        r.heaterHidden = false;
+        r.lightZones.forEach(z => { z.hidden = false; });
+      });
       saveState();
       renderAllUI();
-      showToast(`✏️ Nombre cambiado a "${newName}"`, 'success');
-      closeRenameModal();
+      renderWebhooksConfig();
+      showToast('♻️ Dispositivos restaurados');
+    }
+
+    // Gestión de secciones personalizadas en Habitaciones
+    const SECTION_ICON_CHOICES = ['💡', '🌡️', '🔌', '🛋️', '📺', '🎵', '🛡️', '🌿', '☕', '🛏️'];
+    const SECTION_COLOR_CHOICES = [
+      { id: 'amber', cls: 'bg-amber-400' },
+      { id: 'sky', cls: 'bg-sky-400' },
+      { id: 'emerald', cls: 'bg-emerald-400' },
+      { id: 'violet', cls: 'bg-violet-400' },
+      { id: 'rose', cls: 'bg-rose-400' },
+      { id: 'orange', cls: 'bg-orange-400' }
+    ];
+    let editingSectionId = null;
+    let draftSectionIcon = '🛋️';
+    let draftSectionTheme = 'violet';
+
+    function renderSectionModalPickers() {
+      const iconWrap = document.getElementById('sectionIconPicker');
+      if (iconWrap) {
+        iconWrap.innerHTML = SECTION_ICON_CHOICES.map(ic => `
+          <button type="button" onclick="draftSectionIcon='${ic}'; renderSectionModalPickers();"
+            class="w-9 h-9 rounded-xl border text-base flex items-center justify-center transition-all ${
+              draftSectionIcon === ic ? 'bg-sky-500/20 border-sky-400 ring-2 ring-sky-400/30 scale-105' : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+            }">${ic}</button>
+        `).join('');
+      }
+      const colorWrap = document.getElementById('sectionColorPicker');
+      if (colorWrap) {
+        colorWrap.innerHTML = SECTION_COLOR_CHOICES.map(c => `
+          <button type="button" onclick="draftSectionTheme='${c.id}'; renderSectionModalPickers();"
+            class="w-8 h-8 rounded-full ${c.cls} transition-transform ${
+              draftSectionTheme === c.id ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-70 hover:opacity-100'
+            }"></button>
+        `).join('');
+      }
+    }
+
+    function openSectionModal(sectionId = null) {
+      editingSectionId = sectionId;
+      const modal = document.getElementById('sectionModal');
+      const titleEl = document.getElementById('sectionModalTitle');
+      const nameInput = document.getElementById('sectionNameInput');
+      if (!modal || !nameInput) return;
+
+      if (sectionId) {
+        const sec = getSectionsList().find(s => s.id === sectionId);
+        if (!sec) return;
+        if (titleEl) titleEl.textContent = 'Editar sección';
+        nameInput.value = sec.name;
+        draftSectionIcon = sec.icon;
+        draftSectionTheme = sec.theme || 'violet';
+      } else {
+        if (titleEl) titleEl.textContent = 'Nueva sección';
+        nameInput.value = '';
+        draftSectionIcon = '🛋️';
+        draftSectionTheme = 'violet';
+      }
+      renderSectionModalPickers();
+      modal.classList.remove('hidden');
+      setTimeout(() => nameInput.focus(), 30);
+    }
+
+    function closeSectionModal() {
+      editingSectionId = null;
+      const modal = document.getElementById('sectionModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveSectionModal() {
+      const name = (document.getElementById('sectionNameInput')?.value || '').trim();
+      if (!name) return;
+      if (!Array.isArray(state.sections) || state.sections.length === 0) {
+        state.sections = cloneDefaultSections();
+      }
+      if (editingSectionId) {
+        const sec = state.sections.find(s => s.id === editingSectionId);
+        if (sec) {
+          sec.name = name;
+          if (!sec.builtin) sec.icon = draftSectionIcon;
+          sec.theme = draftSectionTheme;
+        }
+      } else {
+        state.sections.push({
+          id: 'sec_' + Date.now(),
+          name,
+          icon: draftSectionIcon,
+          theme: draftSectionTheme,
+          builtin: false
+        });
+      }
+      saveState();
+      closeSectionModal();
+      renderRoomsConfigGrid();
+      showToast(`✅ Sección "${name}" guardada`);
+    }
+
+    function deleteCustomSection(sectionId) {
+      const sec = getSectionsList().find(s => s.id === sectionId);
+      if (!sec || sec.builtin) return;
+      requestDeleteConfirm(
+        `¿Borrar sección "${sec.name}"?`,
+        'Los dispositivos que estaban aquí se moverán a las secciones principales.',
+        () => {
+          state.sections = state.sections.filter(s => s.id !== sectionId);
+          state.rooms.forEach(r => {
+            r.lightZones.forEach(z => { if (z.sectionId === sectionId) z.sectionId = 'iluminacion'; });
+            if (r.acSectionId === sectionId) r.acSectionId = 'temperatura';
+            if (r.heaterSectionId === sectionId) r.heaterSectionId = 'temperatura';
+          });
+          (state.customSmartLifeDevices || []).forEach(d => { if (d.sectionId === sectionId) d.sectionId = 'enchufes'; });
+          (state.customAlexaDevices || []).forEach(d => { if (d.sectionId === sectionId) d.sectionId = 'enchufes'; });
+          if (state.activeSectionId === sectionId) state.activeSectionId = null;
+          saveState();
+          renderRoomsConfigGrid();
+          showToast(`🗑️ Sección "${sec.name}" eliminada`);
+        }
+      );
+    }
+
+    function openRoomsSection(sectionId) {
+      state.activeSectionId = sectionId;
+      renderRoomsConfigGrid();
     }
 
     function hideFloatingDimmer() {
@@ -4306,7 +5033,7 @@
       }
     }
 
-    function openAddDeviceModal(type = 'smartlife') {
+    function openAddDeviceModal(type = 'smartlife', defaultSectionId = null) {
       const modal = document.getElementById('addDeviceModal');
       if (!modal) return;
       document.getElementById('addDevNameInput').value = '';
@@ -4318,6 +5045,8 @@
       addDeviceIcon = type === 'alexa' ? '🔌' : '💡';
       setAddDeviceType(type);
       renderAddDeviceIconPicker();
+      const targetSec = defaultSectionId || state.activeSectionId || (type === 'alexa' ? 'enchufes' : 'iluminacion');
+      populateSectionSelect(document.getElementById('addDevSectionSelect'), targetSec);
       modal.classList.remove('hidden');
       setTimeout(() => document.getElementById('addDevNameInput').focus(), 30);
     }
@@ -4330,6 +5059,7 @@
     function saveNewDeviceModal() {
       const name = (document.getElementById('addDevNameInput').value || '').trim();
       if (!name) return;
+      const sectionId = (document.getElementById('addDevSectionSelect')?.value || '') || (addDeviceType === 'alexa' ? 'enchufes' : 'iluminacion');
 
       if (addDeviceType === 'smartlife') {
         const tuyaIds = (document.getElementById('addDevTuyaIdsInput').value || '').trim();
@@ -4339,6 +5069,7 @@
           id: 'sl_' + Date.now(),
           name,
           icon: addDeviceIcon,
+          sectionId,
           tuyaIds,
           dimmable,
           tunableWhite,
@@ -4354,6 +5085,7 @@
           id: 'ax_' + Date.now(),
           name,
           icon: addDeviceIcon,
+          sectionId,
           onUrl,
           offUrl,
           on: false
@@ -4379,14 +5111,24 @@
       renderAllUI();
     }
 
-    function deleteCustomSmartLifeDevice(devId) {
+    function executeDeleteCustomSmartLifeDevice(devId) {
       const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
       if (!dev) return;
       state.customSmartLifeDevices = state.customSmartLifeDevices.filter(d => d.id !== devId);
       saveState();
       renderWebhooksConfig();
       renderAllUI();
-      showToast(`🗑️ ${dev.name} eliminado`);
+      showToast(`🗑️ "${dev.name}" eliminado`);
+    }
+
+    function deleteCustomSmartLifeDevice(devId) {
+      const dev = (state.customSmartLifeDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      requestDeleteConfirm(
+        `¿Borrar "${dev.name}"?`,
+        'Se eliminará este dispositivo Smart Life de tu casa.',
+        () => executeDeleteCustomSmartLifeDevice(devId)
+      );
     }
 
     function updateCustomAlexaField(devId, field, val) {
@@ -4398,14 +5140,24 @@
       renderAllUI();
     }
 
-    function deleteCustomAlexaDevice(devId) {
+    function executeDeleteCustomAlexaDevice(devId) {
       const dev = (state.customAlexaDevices || []).find(d => d.id === devId);
       if (!dev) return;
       state.customAlexaDevices = state.customAlexaDevices.filter(d => d.id !== devId);
       saveState();
       renderWebhooksConfig();
       renderAllUI();
-      showToast(`🗑️ ${dev.name} eliminado`);
+      showToast(`🗑️ "${dev.name}" eliminado`);
+    }
+
+    function deleteCustomAlexaDevice(devId) {
+      const dev = (state.customAlexaDevices || []).find(d => d.id === devId);
+      if (!dev) return;
+      requestDeleteConfirm(
+        `¿Borrar "${dev.name}"?`,
+        'Se eliminará este dispositivo Alexa / Tapo y sus webhooks.',
+        () => executeDeleteCustomAlexaDevice(devId)
+      );
     }
 
     function sendCustomSmartLifeState(dev) {
@@ -4703,6 +5455,7 @@
         markSceneDirty();
         setTimeout(handleResize3D, 60);
       } else if (tab === 'rooms') {
+        state.activeSectionId = null;
         renderRoomsConfigGrid();
       } else if (tab === 'alexa') {
         renderWebhooksConfig();
@@ -4909,13 +5662,11 @@
           <div class="grid grid-cols-4 gap-1.5">
             ${speeds.map(sp => `
               <button type="button" onclick="setACFanSpeed('${room.id}', '${sp.id}')"
-                class="py-1.5 rounded-lg text-[11px] font-medium border transition-colors ${
+                class="py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                   curFan === sp.id
                     ? 'bg-sky-500/25 border-sky-400 text-sky-200'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                }">
-                ${sp.label}
-              </button>
+                }">${sp.label}</button>
             `).join('')}
           </div>
         </div>
@@ -4925,135 +5676,206 @@
     function renderRoomControlPanel() {
       const panel = document.getElementById('roomControlPanel');
       if (!panel) return;
-
-      const room = getRoomById(state.selectedRoomId) || state.rooms[0];
+      const room = getRoomById(state.selectedRoomId);
       if (!room) return;
+      const areaM2 = (computePolyArea(room.poly) * state.floorScale * state.floorScale).toFixed(1);
+      panel.innerHTML = `<div class="text-sm font-bold text-white">${room.name} (${areaM2} m²)</div>`;
+    }
 
-      const areaM2 = (computePolygonArea(room.poly) * state.floorScale * state.floorScale).toFixed(1);
-      const curFan = normalizeFanSpeed(room.acFanSpeed);
-      const speeds = [
-        { id: '1', label: '1' },
-        { id: '2', label: '2' },
-        { id: '3', label: '3' },
-        { id: '4', label: '4' }
-      ];
+    function getSectionVisualArtwork(icon, theme, isActive) {
+      const palettes = {
+        amber: {
+          cardOn: 'bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/30',
+          cardOff: 'bg-gradient-to-br from-amber-500/22 via-amber-950/35 to-orange-950/25 border-amber-400/35 hover:border-amber-400/65 text-amber-300 shadow-md',
+          subOff: 'text-amber-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-amber-200/80 border border-amber-400/25',
+        },
+        sky: {
+          cardOn: 'bg-gradient-to-br from-sky-300 via-cyan-400 to-blue-500 border-sky-200 text-slate-950 shadow-lg shadow-sky-400/30',
+          cardOff: 'bg-gradient-to-br from-sky-500/22 via-sky-950/35 to-indigo-950/25 border-sky-400/35 hover:border-sky-400/65 text-sky-300 shadow-md',
+          subOff: 'text-sky-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-sky-200/80 border border-sky-400/25',
+        },
+        emerald: {
+          cardOn: 'bg-gradient-to-br from-emerald-300 via-teal-400 to-emerald-500 border-emerald-200 text-slate-950 shadow-lg shadow-emerald-400/30',
+          cardOff: 'bg-gradient-to-br from-emerald-500/22 via-emerald-950/35 to-teal-950/25 border-emerald-400/35 hover:border-emerald-400/65 text-emerald-300 shadow-md',
+          subOff: 'text-emerald-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-emerald-200/80 border border-emerald-400/25',
+        },
+        violet: {
+          cardOn: 'bg-gradient-to-br from-violet-300 via-purple-400 to-indigo-500 border-violet-200 text-slate-950 shadow-lg shadow-violet-400/30',
+          cardOff: 'bg-gradient-to-br from-violet-500/22 via-violet-950/35 to-purple-950/25 border-violet-400/35 hover:border-violet-400/65 text-violet-300 shadow-md',
+          subOff: 'text-violet-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-violet-200/80 border border-violet-400/25',
+        },
+        rose: {
+          cardOn: 'bg-gradient-to-br from-rose-300 via-pink-400 to-rose-500 border-rose-200 text-slate-950 shadow-lg shadow-rose-400/30',
+          cardOff: 'bg-gradient-to-br from-rose-500/22 via-rose-950/35 to-pink-950/25 border-rose-400/35 hover:border-rose-400/65 text-rose-300 shadow-md',
+          subOff: 'text-rose-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-rose-200/80 border border-rose-400/25',
+        },
+        orange: {
+          cardOn: 'bg-gradient-to-br from-orange-300 via-amber-400 to-orange-500 border-orange-200 text-slate-950 shadow-lg shadow-orange-400/30',
+          cardOff: 'bg-gradient-to-br from-orange-500/22 via-orange-950/35 to-amber-950/25 border-orange-400/35 hover:border-orange-400/65 text-orange-300 shadow-md',
+          subOff: 'text-orange-200/70',
+          badgeOn: 'bg-slate-950/20 text-slate-950',
+          badgeOff: 'bg-slate-950/45 text-orange-200/80 border border-orange-400/25',
+        }
+      };
+      const pal = palettes[theme] || palettes.sky;
 
-      const lightsHtml = room.hasLight
-        ? room.lightZones.map(zone => `
-            <div class="bg-slate-950/80 border ${zone.lightOn ? 'border-amber-400/50' : 'border-slate-800'} rounded-xl p-3.5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <p class="text-sm font-semibold text-white">${zone.name}</p>
-                  <p class="text-[11px] text-slate-400">${zone.subtitle || (zone.dimmable ? 'Luz regulable' : 'Interruptor ON/OFF')}</p>
-                </div>
-                <button type="button" onclick="toggleLight('${room.id}', '${zone.id}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                    zone.lightOn
-                      ? 'bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-amber-400/20'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }">
-                  ${zone.lightOn ? 'Encendida' : 'Apagada'}
-                </button>
-              </div>
-              ${zone.dimmable ? `
-                <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="text-slate-400">Intensidad</span>
-                    <span id="panelBrightVal_${room.id}_${zone.id}" class="font-bold text-amber-300 tabular-nums">${zone.brightness}%</span>
-                  </div>
-                  <input id="panelBrightSlider_${room.id}_${zone.id}" type="range" min="5" max="100" step="1" value="${zone.brightness}"
-                    oninput="previewLightBrightness('${room.id}', '${zone.id}', this.value)"
-                    onchange="commitLightBrightness('${room.id}', '${zone.id}', this.value)"
-                    class="w-full accent-amber-400 cursor-pointer h-2 bg-slate-800 rounded-lg" />
-                </div>
-              ` : ''}
-              ${zone.tunableWhite ? `
-                <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
-                  <div class="flex items-center justify-between text-[11px] font-medium">
-                    <span class="text-amber-300">Cálido</span>
-                    <span id="panelColorTempVal_${room.id}_${zone.id}" class="text-slate-300 font-semibold">${getColorTempLabel(zone.colorTemp)}</span>
-                    <span class="text-sky-300">Frío</span>
-                  </div>
-                  <input id="panelColorTempSlider_${room.id}_${zone.id}" type="range" min="0" max="100" step="1" value="${typeof zone.colorTemp === 'number' ? zone.colorTemp : 25}"
-                    oninput="previewLightColorTemp('${room.id}', '${zone.id}', this.value)"
-                    onchange="commitLightColorTemp('${room.id}', '${zone.id}', this.value)"
-                    style="background: linear-gradient(90deg, #f59e0b 0%, #fffbeb 50%, #38bdf8 100%);"
-                    class="w-full accent-white cursor-pointer h-2 rounded-lg appearance-none" />
-                </div>
-              ` : ''}
-            </div>
-          `).join('')
-        : '<p class="text-xs text-slate-500 italic">Esta estancia no tiene iluminación configurada.</p>';
+      let svgHtml = `<span class="text-3xl sm:text-4xl leading-none">${icon || '📦'}</span>`;
+      if (icon === 'bulb') {
+        svgHtml = `
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a1 1 0 011 1v1.3a1 1 0 11-2 0V3a1 1 0 011-1zm6.36 2.64a1 1 0 010 1.41l-.92.92a1 1 0 11-1.41-1.41l.92-.92a1 1 0 011.41 0zM5.64 4.64a1 1 0 011.41 0l.92.92a1 1 0 11-1.41 1.41l-.92-.92a1 1 0 010-1.41zM21 11a1 1 0 110 2h-1.3a1 1 0 110-2H21zM4.3 11a1 1 0 110 2H3a1 1 0 110-2h1.3zM12 6.5a5.5 5.5 0 00-3.1 10.04c.42.29.6.73.6 1.21V18a1.5 1.5 0 001.5 1.5h2A1.5 1.5 0 0014.5 18v-.25c0-.48.18-.92.6-1.21A5.5 5.5 0 0012 6.5zm-2 14.5a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1z"/>
+          </svg>`;
+      } else if (icon === 'temp') {
+        svgHtml = `
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" fill="currentColor" fill-opacity="0.22" />
+            <circle cx="11.5" cy="17.5" r="2" fill="currentColor" />
+            <path d="M17.5 6.5h2.5M17.5 10h2" />
+          </svg>`;
+      } else if (icon === 'plug') {
+        svgHtml = `
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3v5M15 3v5" />
+            <path d="M6 8h12v3a6 6 0 01-12 0V8z" fill="currentColor" fill-opacity="0.22" />
+            <path d="M12 17v4" />
+          </svg>`;
+      }
+      return { pal, svgHtml };
+    }
 
-      const acHtml = room.hasAC
-        ? `
-          <div class="bg-slate-950/80 border ${room.acOn ? (room.acMode === 'heat' ? 'border-orange-400/50' : 'border-sky-400/50') : 'border-slate-800'} rounded-xl p-3.5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-sm font-semibold text-white">Aire Acondicionado</p>
-                <p class="text-[11px] text-slate-400">${room.acOn ? `${room.acTemp}°C · Modo ${room.acMode === 'heat' ? 'Calor' : 'Frío'}` : 'Apagado'}</p>
-              </div>
-              <button type="button" onclick="toggleAC('${room.id}')"
-                class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  room.acOn
-                    ? 'bg-sky-500 text-slate-950 hover:bg-sky-400 shadow-lg shadow-sky-500/20'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }">
-                ${room.acOn ? 'Encendido' : 'Apagado'}
-              </button>
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-900 rounded-xl px-3 py-2 border border-slate-800">
-              <button type="button" onclick="changeACTemp('${room.id}', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">−</button>
-              <span class="text-xl font-bold text-white tabular-nums">${room.acTemp}°C</span>
-              <button type="button" onclick="changeACTemp('${room.id}', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">+</button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="setACMode('${room.id}', 'cool')"
-                class="py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                  room.acMode === 'cool' ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-slate-900 border-slate-800 text-slate-400'
-                }">❄️ Frío</button>
-              <button type="button" onclick="setACMode('${room.id}', 'heat')"
-                class="py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                  room.acMode === 'heat' ? 'bg-orange-500/20 border-orange-400 text-orange-200' : 'bg-slate-900 border-slate-800 text-slate-400'
-                }">🔥 Calor</button>
-            </div>
-
-            <div class="grid grid-cols-4 gap-1.5">
-              ${speeds.map(sp => `
-                <button type="button" onclick="setACFanSpeed('${room.id}', '${sp.id}')"
-                  class="py-1.5 rounded-lg text-[11px] font-medium border transition-colors ${
-                    curFan === sp.id ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-slate-900 border-slate-800 text-slate-400'
-                  }">${sp.label}</button>
-              `).join('')}
-            </div>
-          </div>
-        `
-        : '';
-
-      panel.innerHTML = `
-        <div class="flex items-start justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
-          <div>
-            <h3 class="text-base font-bold text-white">${room.name}</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Superficie aprox. ${areaM2} m²</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-            isRoomLit(room) ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-400'
-          }">
-            ${isRoomLit(room) ? '💡 Iluminada' : 'Apagada'}
-          </span>
-        </div>
-        <div class="space-y-3">
-          ${lightsHtml}
-          ${acHtml}
-        </div>
-      `;
+    function getDevicesInSection(sectionId) {
+      const list = [];
+      state.rooms.forEach(room => {
+        if (room.hasLight) {
+          room.lightZones.forEach(zone => {
+            if (zone.hidden) return;
+            const zSec = zone.sectionId || 'iluminacion';
+            if (zSec === sectionId) list.push({ kind: 'zone', room, zone, active: Boolean(zone.lightOn) });
+          });
+        }
+        if (room.hasAC && !room.acHidden) {
+          const aSec = room.acSectionId || 'temperatura';
+          if (aSec === sectionId) list.push({ kind: 'ac', room, active: Boolean(room.acOn) });
+        }
+        if (room.hasHeater && !room.heaterHidden) {
+          const hSec = room.heaterSectionId || 'temperatura';
+          if (hSec === sectionId) list.push({ kind: 'heater', room, active: Boolean(room.heaterOn) });
+        }
+      });
+      (state.customSmartLifeDevices || []).forEach(dev => {
+        const dSec = dev.sectionId || 'enchufes';
+        if (dSec === sectionId) list.push({ kind: 'customSL', dev, active: Boolean(dev.on) });
+      });
+      (state.customAlexaDevices || []).forEach(dev => {
+        const dSec = dev.sectionId || 'enchufes';
+        if (dSec === sectionId) list.push({ kind: 'customAlexa', dev, active: Boolean(dev.on) });
+      });
+      return list;
     }
 
     function renderRoomsConfigGrid() {
       const grid = document.getElementById('roomsConfigGrid');
       if (!grid) return;
+
+      const sections = getSectionsList();
+      const allZones = getAllLightZones().filter(z => !z.zone.hidden);
+      const litCount = allZones.filter(z => z.zone.lightOn).length;
+      const acOnCount = state.rooms.filter(r => r.hasAC && !r.acHidden && r.acOn).length;
+      const heaterOnCount = state.rooms.filter(r => r.hasHeater && !r.heaterHidden && r.heaterOn).length;
+      const customOnCount = (state.customSmartLifeDevices || []).filter(d => d.on).length + (state.customAlexaDevices || []).filter(d => d.on).length;
+      const totalActive = litCount + acOnCount + heaterOnCount + customOnCount;
+      const anyOn = totalActive > 0;
+
+      // MODO 1: PANTALLA PRINCIPAL DE SECCIONES CUADRADAS (SÚPER APP)
+      if (!state.activeSectionId) {
+        const masterCls = anyOn
+          ? 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 border-rose-400/60 text-white shadow-lg shadow-rose-600/20'
+          : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border-emerald-400/60 text-white shadow-lg shadow-emerald-600/20';
+
+        const masterAction = anyOn ? 'setAllDevices(false)' : 'toggleAllLights()';
+        const masterTitle = anyOn ? 'Apagar todo' : 'Encender todo';
+        const masterSub = anyOn
+          ? `${totalActive} ${totalActive === 1 ? 'dispositivo encendido' : 'dispositivos encendidos'}`
+          : 'Todo apagado · Pulsa para encender luces';
+
+        const masterCard = `
+          <div role="button" tabindex="0"
+            onclick="${masterAction}"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${masterAction};}"
+            class="rounded-2xl border px-4 py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex items-center justify-between gap-3 ${masterCls}">
+            <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2.5">
+              <span class="text-sm sm:text-base font-bold leading-tight">${masterTitle}</span>
+              <span class="text-[11px] sm:text-xs font-medium text-white/80 truncate">${masterSub}</span>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9" />
+              </svg>
+            </div>
+          </div>
+        `;
+
+        const sectionCards = sections.map(sec => {
+          const items = getDevicesInSection(sec.id);
+          const activeItems = items.filter(i => i.active);
+          const isActive = activeItems.length > 0;
+          const { pal, svgHtml } = getSectionVisualArtwork(sec.icon, sec.theme, isActive);
+
+          const countLabel = items.length === 0
+            ? 'Vacío'
+            : `${items.length} disp.`;
+
+          return `
+            <div role="button" tabindex="0"
+              onclick="openRoomsSection('${sec.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openRoomsSection('${sec.id}');}"
+              class="aspect-square rounded-2xl border p-2.5 sm:p-3 relative overflow-hidden cursor-pointer select-none transition-all duration-200 active:scale-[0.95] flex flex-col items-center justify-between text-center ${isActive ? pal.cardOn : pal.cardOff}">
+              <span class="self-end px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${isActive ? pal.badgeOn : pal.badgeOff}">
+                ${isActive ? `${activeItems.length} ON` : 'OFF'}
+              </span>
+              <div class="flex items-center justify-center my-auto">
+                ${svgHtml}
+              </div>
+              <div class="w-full min-w-0">
+                <h3 class="text-xs sm:text-sm font-bold tracking-tight leading-tight truncate ${isActive ? 'text-slate-950' : 'text-white'}">${sec.name}</h3>
+                <p class="text-[10px] leading-tight mt-0.5 truncate ${isActive ? 'text-slate-950/75 font-semibold' : pal.subOff}">${countLabel}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const addSectionCard = `
+          <button type="button" onclick="openSectionModal()"
+            class="aspect-square rounded-2xl border-2 border-dashed border-slate-700/80 hover:border-sky-400/60 bg-slate-900/45 hover:bg-slate-900/80 p-2.5 sm:p-3 transition-all active:scale-[0.95] flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-sky-300 text-center">
+            <span class="text-2xl sm:text-3xl font-light leading-none">＋</span>
+            <span class="text-[11px] sm:text-xs font-semibold leading-tight">Nueva</span>
+          </button>
+        `;
+
+        grid.innerHTML = `
+          ${masterCard}
+          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            ${sectionCards}
+            ${addSectionCard}
+          </div>
+        `;
+        return;
+      }
+
+      // MODO 2: DENTRO DE UNA SECCIÓN (LAS MISMAS TARJETAS COMPACTAS DE SIEMPRE)
+      const activeSec = sections.find(s => s.id === state.activeSectionId) || sections[0];
+      const secItems = getDevicesInSection(activeSec.id);
+      const secActiveCount = secItems.filter(i => i.active).length;
 
       const bulbOnSvg = `
         <div class="w-9 h-9 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0">
@@ -5077,48 +5899,39 @@
         </svg>
       `;
 
-      const cards = [];
-
-      // 0) Tarjeta maestra en otro color: Apagar todo / Encender todo
-      const allZones = getAllLightZones();
-      const litCount = allZones.filter(z => z.zone.lightOn).length;
-      const acOnCount = state.rooms.filter(r => r.hasAC && r.acOn).length;
-      const heaterOnCount = state.rooms.filter(r => r.hasHeater && r.heaterOn).length;
-      const customOnCount = (state.customSmartLifeDevices || []).filter(d => d.on).length + (state.customAlexaDevices || []).filter(d => d.on).length;
-      const totalActive = litCount + acOnCount + heaterOnCount + customOnCount;
-      const anyOn = totalActive > 0;
-
-      const masterCls = anyOn
-        ? 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 border-rose-400/60 text-white shadow-lg shadow-rose-600/20'
-        : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border-emerald-400/60 text-white shadow-lg shadow-emerald-600/20';
-
-      const masterAction = anyOn ? 'setAllDevices(false)' : 'toggleAllLights()';
-      const masterTitle = anyOn ? 'Apagar todo' : 'Encender todo';
-      const masterSub = anyOn
-        ? `${totalActive} ${totalActive === 1 ? 'dispositivo encendido' : 'dispositivos encendidos'}`
-        : 'Todo apagado · Pulsa para encender luces';
-
-      cards.push(`
-        <div role="button" tabindex="0"
-          onclick="${masterAction}"
-          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${masterAction};}"
-          class="col-span-full rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex items-center justify-between gap-3 ${masterCls}">
-          <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2.5">
-            <span class="text-sm sm:text-base font-bold leading-tight">${masterTitle}</span>
-            <span class="text-[11px] sm:text-xs font-medium text-white/80 truncate">${masterSub}</span>
+      const sectionHeader = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="openRoomsSection(null)"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 transition-colors shrink-0">
+              <span>←</span>
+              <span>Secciones</span>
+            </button>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-white leading-tight truncate">${activeSec.name}</h2>
+              <p class="text-[11px] text-slate-400">${secActiveCount} ${secActiveCount === 1 ? 'activo' : 'activos'} · ${secItems.length} total</p>
+            </div>
           </div>
-          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9" />
-            </svg>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openAddDeviceModal('${activeSec.id === 'enchufes' ? 'alexa' : 'smartlife'}', '${activeSec.id}')"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold transition-colors">
+              ＋ Añadir
+            </button>
+            ${!activeSec.builtin ? `
+              <button type="button" onclick="openSectionModal('${activeSec.id}')" title="Editar sección"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">✏️</button>
+              <button type="button" onclick="deleteCustomSection('${activeSec.id}')" title="Borrar sección"
+                class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold">🗑️</button>
+            ` : ''}
           </div>
         </div>
-      `);
+      `;
 
-      // 1) Tarjetas compactas y alargadas de todas las luces (1 por fila en móvil)
-      state.rooms.forEach(room => {
-        if (!room.hasLight) return;
-        room.lightZones.forEach(zone => {
+      const cards = [];
+
+      secItems.forEach(item => {
+        if (item.kind === 'zone') {
+          const { room, zone } = item;
           const isOn = zone.lightOn;
           const displayTitle = room.lightZones.length > 1 ? zone.name : room.name;
           const cardCls = isOn
@@ -5172,7 +5985,7 @@
               class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
               <div class="flex items-center justify-between gap-2.5">
                 <div class="min-w-0 flex-1 flex items-center gap-2">
-                  <button type="button" title="Editar nombre" aria-label="Editar nombre"
+                  <button type="button" title="Editar dispositivo y sección" aria-label="Editar dispositivo"
                     onclick="event.stopPropagation(); openRenameModal('zone', '${room.id}', '${zone.id}')"
                     class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${editBtnCls}">
                     ${editIconSvg}
@@ -5187,238 +6000,255 @@
               ${dimmerHtml}
             </div>
           `);
-        });
-      });
+        } else if (item.kind === 'ac') {
+          const { room } = item;
+          const isOn = room.acOn;
+          const isHeat = room.acMode === 'heat';
+          const acTitle = room.acName || `Aire ${room.name}`;
+          const acCardCls = isOn
+            ? (isHeat
+                ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 border-yellow-200 text-slate-950 shadow-lg shadow-orange-400/20'
+                : 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20')
+            : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
 
-      // 2) Tarjeta compacta de Aire Acondicionado (icono de nieve azul hielo)
-      state.rooms.forEach(room => {
-        if (!room.hasAC) return;
-        const isOn = room.acOn;
-        const isHeat = room.acMode === 'heat';
-        const acTitle = room.acName || `Aire ${room.name}`;
-        const acCardCls = isOn
-          ? (isHeat
-              ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 border-yellow-200 text-slate-950 shadow-lg shadow-orange-400/20'
-              : 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20')
-          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+          const acEditBtnCls = isOn
+            ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
+            : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
 
-        const acEditBtnCls = isOn
-          ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
-          : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
+          const snowSvg = `
+            <svg class="w-5 h-5 ${isOn ? 'text-sky-700' : 'text-sky-400/80'}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" />
+            </svg>
+          `;
 
-        const snowSvg = `
-          <svg class="w-5 h-5 ${isOn ? 'text-sky-700' : 'text-sky-400/80'}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-            <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" />
-          </svg>
-        `;
+          const acIconHtml = isOn
+            ? `<div class="w-9 h-9 rounded-xl bg-sky-200/80 border border-sky-400/60 flex items-center justify-center shrink-0">${snowSvg}</div>`
+            : `<div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shrink-0">${snowSvg}</div>`;
 
-        const acIconHtml = isOn
-          ? `<div class="w-9 h-9 rounded-xl bg-sky-200/80 border border-sky-400/60 flex items-center justify-center shrink-0">${snowSvg}</div>`
-          : `<div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shrink-0">${snowSvg}</div>`;
+          const curFan = normalizeFanSpeed(room.acFanSpeed);
+          const fanSpeeds = ['1', '2', '3', '4'];
 
-        const curFan = normalizeFanSpeed(room.acFanSpeed);
-        const fanSpeeds = ['1', '2', '3', '4'];
-
-        const tempControls = isOn
-          ? `
-            <div class="mt-2.5 pt-2.5 border-t border-slate-950/15 space-y-2" onclick="event.stopPropagation()">
-              <!-- Frío / Calor -->
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" onclick="setACMode('${room.id}', 'cool')"
-                  class="py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                    !isHeat
-                      ? 'bg-sky-600 text-white border-sky-300 shadow'
-                      : 'bg-slate-950/12 hover:bg-slate-950/20 text-slate-950 border-slate-950/15'
-                  }">❄️ Frío</button>
-                <button type="button" onclick="setACMode('${room.id}', 'heat')"
-                  class="py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                    isHeat
-                      ? 'bg-orange-600 text-white border-orange-300 shadow'
-                      : 'bg-slate-950/12 hover:bg-slate-950/20 text-slate-950 border-slate-950/15'
-                  }">🔥 Calor</button>
-              </div>
-              <!-- Temperatura -->
-              <div class="flex items-center justify-between gap-2 bg-slate-950/10 rounded-lg px-2 py-1">
-                <button type="button" onclick="changeACTemp('${room.id}', -1)"
-                  class="w-8 h-7 rounded-lg bg-slate-950/15 hover:bg-slate-950/25 text-slate-950 font-bold text-base flex items-center justify-center">−</button>
-                <div class="text-center leading-tight">
-                  <span class="text-sm font-extrabold text-slate-950 tabular-nums">${room.acTemp}°C</span>
-                  <span class="block text-[10px] font-semibold text-slate-900/75">Temperatura</span>
+          const tempControls = isOn
+            ? `
+              <div class="mt-2.5 pt-2.5 border-t border-slate-950/15 space-y-2" onclick="event.stopPropagation()">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" onclick="setACMode('${room.id}', 'cool')"
+                    class="py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                      !isHeat
+                        ? 'bg-sky-600 text-white border-sky-300 shadow'
+                        : 'bg-slate-950/12 hover:bg-slate-950/20 text-slate-950 border-slate-950/15'
+                    }">❄️ Frío</button>
+                  <button type="button" onclick="setACMode('${room.id}', 'heat')"
+                    class="py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                      isHeat
+                        ? 'bg-orange-600 text-white border-orange-300 shadow'
+                        : 'bg-slate-950/12 hover:bg-slate-950/20 text-slate-950 border-slate-950/15'
+                    }">🔥 Calor</button>
                 </div>
-                <button type="button" onclick="changeACTemp('${room.id}', 1)"
-                  class="w-8 h-7 rounded-lg bg-slate-950/15 hover:bg-slate-950/25 text-slate-950 font-bold text-base flex items-center justify-center">+</button>
-              </div>
-              <!-- Velocidad del ventilador 1 - 2 - 3 - 4 -->
-              <div>
-                <p class="text-[10px] font-bold text-slate-900/80 mb-1">Velocidad del ventilador</p>
-                <div class="grid grid-cols-4 gap-1.5">
-                  ${fanSpeeds.map(sp => `
-                    <button type="button" onclick="setACFanSpeed('${room.id}', '${sp}')"
-                      class="py-1 rounded-lg text-xs font-bold border transition-colors ${
-                        curFan === sp
-                          ? 'bg-slate-950 text-amber-300 border-slate-950 shadow'
-                          : 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-950 border-slate-950/15'
-                      }">${sp}</button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
-          `
-          : '';
-
-        cards.push(`
-          <div role="button" tabindex="0"
-            onclick="toggleAC('${room.id}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAC('${room.id}');}"
-            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${acCardCls}">
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex items-center gap-2">
-                <button type="button" title="Editar nombre" aria-label="Editar nombre"
-                  onclick="event.stopPropagation(); openRenameModal('ac', '${room.id}')"
-                  class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${acEditBtnCls}">
-                  ${editIconSvg}
-                </button>
-                <div class="min-w-0 flex-1">
-                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${acTitle}</h3>
-                </div>
-                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/80' : 'text-slate-400'}">${isOn ? `${room.acTemp}°C` : 'Apagado'}</span>
-              </div>
-              ${acIconHtml}
-            </div>
-            ${tempControls}
-          </div>
-        `);
-      });
-
-      // 3) Tarjeta de Estufa Inteligente (Enchufe Smart Life del Dormitorio)
-      state.rooms.forEach(room => {
-        if (!room.hasHeater) return;
-        const isOn = Boolean(room.heaterOn);
-        const hTitle = room.heaterName || 'Estufa Dormitorio';
-        const hCardCls = isOn
-          ? 'bg-gradient-to-r from-orange-400 via-amber-400 to-orange-500 border-orange-200 text-slate-950 shadow-lg shadow-orange-500/25'
-          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
-
-        const hEditBtnCls = isOn
-          ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
-          : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
-
-        const flameSvg = `
-          <svg class="w-5 h-5 ${isOn ? 'text-orange-950' : 'text-orange-400/75'}" viewBox="0 0 24 24" fill="${isOn ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.5 3 6 6.2 6 10.5a6 6 0 11-12 0c0-2.4 1.1-4.6 2.5-6.2.1 1.6.9 2.7 2 3.2C10.2 7.8 11 5.2 12 3z" />
-          </svg>
-        `;
-
-        const hIconHtml = isOn
-          ? `<div class="w-9 h-9 rounded-xl bg-amber-100/75 border border-orange-300 flex items-center justify-center shrink-0">${flameSvg}</div>`
-          : `<div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shrink-0">${flameSvg}</div>`;
-
-        cards.push(`
-          <div role="button" tabindex="0"
-            onclick="toggleHeater('${room.id}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHeater('${room.id}');}"
-            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${hCardCls}">
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex items-center gap-2">
-                <button type="button" title="Editar nombre" aria-label="Editar nombre"
-                  onclick="event.stopPropagation(); openRenameModal('heater', '${room.id}')"
-                  class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${hEditBtnCls}">
-                  ${editIconSvg}
-                </button>
-                <div class="min-w-0 flex-1">
-                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${hTitle}</h3>
-                </div>
-                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendida' : 'Apagada'}</span>
-              </div>
-              ${hIconHtml}
-            </div>
-          </div>
-        `);
-      });
-
-      // 4) Tarjetas de dispositivos extra añadidos en Conexión (Smart Life + Alexa / Tapo)
-      (state.customSmartLifeDevices || []).forEach(dev => {
-        const isOn = Boolean(dev.on);
-        const cardCls = isOn
-          ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
-          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
-        const slidersHtml = (dev.dimmable || dev.tunableWhite) && isOn
-          ? `
-            <div class="mt-2 pt-2 border-t border-slate-950/15 space-y-2" onclick="event.stopPropagation()">
-              ${dev.dimmable ? `
-                <div>
-                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/80 mb-0.5">
-                    <span>Intensidad</span>
-                    <span id="customBrightVal_${dev.id}" class="tabular-nums">${dev.brightness || 80}%</span>
+                <div class="flex items-center justify-between gap-2 bg-slate-950/10 rounded-lg px-2 py-1">
+                  <button type="button" onclick="changeACTemp('${room.id}', -1)"
+                    class="w-8 h-7 rounded-lg bg-slate-950/15 hover:bg-slate-950/25 text-slate-950 font-bold text-base flex items-center justify-center">−</button>
+                  <div class="text-center leading-tight">
+                    <span class="text-sm font-extrabold text-slate-950 tabular-nums">${room.acTemp}°C</span>
+                    <span class="block text-[10px] font-semibold text-slate-900/75">Temperatura</span>
                   </div>
-                  <input type="range" min="5" max="100" step="1" value="${dev.brightness || 80}"
-                    oninput="adjustCustomSmartLife('${dev.id}', 'brightness', this.value)"
-                    class="w-full accent-slate-950 cursor-pointer h-1.5 bg-slate-950/20 rounded-lg" />
+                  <button type="button" onclick="changeACTemp('${room.id}', 1)"
+                    class="w-8 h-7 rounded-lg bg-slate-950/15 hover:bg-slate-950/25 text-slate-950 font-bold text-base flex items-center justify-center">+</button>
                 </div>
-              ` : ''}
-              ${dev.tunableWhite ? `
                 <div>
-                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/85 mb-0.5">
-                    <span>Cálido</span>
-                    <span>Frío</span>
+                  <p class="text-[10px] font-bold text-slate-900/80 mb-1">Velocidad del ventilador</p>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    ${fanSpeeds.map(sp => `
+                      <button type="button" onclick="setACFanSpeed('${room.id}', '${sp}')"
+                        class="py-1 rounded-lg text-xs font-bold border transition-colors ${
+                          curFan === sp
+                            ? 'bg-slate-950 text-amber-300 border-slate-950 shadow'
+                            : 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-950 border-slate-950/15'
+                        }">${sp}</button>
+                    `).join('')}
                   </div>
-                  <input type="range" min="0" max="100" step="1" value="${typeof dev.colorTemp === 'number' ? dev.colorTemp : 25}"
-                    oninput="adjustCustomSmartLife('${dev.id}', 'colorTemp', this.value)"
-                    style="background: linear-gradient(90deg, #ea580c 0%, #fffbeb 50%, #0284c7 100%);"
-                    class="w-full accent-slate-950 cursor-pointer h-1.5 rounded-lg appearance-none border border-slate-950/15" />
                 </div>
-              ` : ''}
-            </div>
-          `
-          : '';
-
-        cards.push(`
-          <div role="button" tabindex="0"
-            onclick="toggleCustomSmartLifeDevice('${dev.id}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomSmartLifeDevice('${dev.id}');}"
-            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex items-center gap-2">
-                <div class="min-w-0 flex-1">
-                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
-                  <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-emerald-400/80'}">Smart Life</span>
-                </div>
-                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
               </div>
-              <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
+            `
+            : '';
+
+          cards.push(`
+            <div role="button" tabindex="0"
+              onclick="toggleAC('${room.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAC('${room.id}');}"
+              class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${acCardCls}">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 flex items-center gap-2">
+                  <button type="button" title="Editar dispositivo y sección" aria-label="Editar dispositivo"
+                    onclick="event.stopPropagation(); openRenameModal('ac', '${room.id}')"
+                    class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${acEditBtnCls}">
+                    ${editIconSvg}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${acTitle}</h3>
+                  </div>
+                  <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/80' : 'text-slate-400'}">${isOn ? `${room.acTemp}°C` : 'Apagado'}</span>
+                </div>
+                ${acIconHtml}
+              </div>
+              ${tempControls}
             </div>
-            ${slidersHtml}
-          </div>
-        `);
+          `);
+        } else if (item.kind === 'heater') {
+          const { room } = item;
+          const isOn = Boolean(room.heaterOn);
+          const hTitle = room.heaterName || 'Estufa Dormitorio';
+          const hCardCls = isOn
+            ? 'bg-gradient-to-r from-orange-400 via-amber-400 to-orange-500 border-orange-200 text-slate-950 shadow-lg shadow-orange-500/25'
+            : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+
+          const hEditBtnCls = isOn
+            ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
+            : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
+
+          const flameSvg = `
+            <svg class="w-5 h-5 ${isOn ? 'text-orange-950' : 'text-orange-400/75'}" viewBox="0 0 24 24" fill="${isOn ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.5 3 6 6.2 6 10.5a6 6 0 11-12 0c0-2.4 1.1-4.6 2.5-6.2.1 1.6.9 2.7 2 3.2C10.2 7.8 11 5.2 12 3z" />
+            </svg>
+          `;
+
+          const hIconHtml = isOn
+            ? `<div class="w-9 h-9 rounded-xl bg-amber-100/75 border border-orange-300 flex items-center justify-center shrink-0">${flameSvg}</div>`
+            : `<div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shrink-0">${flameSvg}</div>`;
+
+          cards.push(`
+            <div role="button" tabindex="0"
+              onclick="toggleHeater('${room.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHeater('${room.id}');}"
+              class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${hCardCls}">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 flex items-center gap-2">
+                  <button type="button" title="Editar dispositivo y sección" aria-label="Editar dispositivo"
+                    onclick="event.stopPropagation(); openRenameModal('heater', '${room.id}')"
+                    class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${hEditBtnCls}">
+                    ${editIconSvg}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${hTitle}</h3>
+                  </div>
+                  <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendida' : 'Apagada'}</span>
+                </div>
+                ${hIconHtml}
+              </div>
+            </div>
+          `);
+        } else if (item.kind === 'customSL') {
+          const { dev } = item;
+          const isOn = Boolean(dev.on);
+          const cardCls = isOn
+            ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
+            : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+          const editBtnCls = isOn
+            ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
+            : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
+          const slidersHtml = (dev.dimmable || dev.tunableWhite) && isOn
+            ? `
+              <div class="mt-2 pt-2 border-t border-slate-950/15 space-y-2" onclick="event.stopPropagation()">
+                ${dev.dimmable ? `
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/80 mb-0.5">
+                      <span>Intensidad</span>
+                      <span id="customBrightVal_${dev.id}" class="tabular-nums">${dev.brightness || 80}%</span>
+                    </div>
+                    <input type="range" min="5" max="100" step="1" value="${dev.brightness || 80}"
+                      oninput="adjustCustomSmartLife('${dev.id}', 'brightness', this.value)"
+                      class="w-full accent-slate-950 cursor-pointer h-1.5 bg-slate-950/20 rounded-lg" />
+                  </div>
+                ` : ''}
+                ${dev.tunableWhite ? `
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-900/85 mb-0.5">
+                      <span>Cálido</span>
+                      <span>Frío</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="1" value="${typeof dev.colorTemp === 'number' ? dev.colorTemp : 25}"
+                      oninput="adjustCustomSmartLife('${dev.id}', 'colorTemp', this.value)"
+                      style="background: linear-gradient(90deg, #ea580c 0%, #fffbeb 50%, #0284c7 100%);"
+                      class="w-full accent-slate-950 cursor-pointer h-1.5 rounded-lg appearance-none border border-slate-950/15" />
+                  </div>
+                ` : ''}
+              </div>
+            `
+            : '';
+
+          cards.push(`
+            <div role="button" tabindex="0"
+              onclick="toggleCustomSmartLifeDevice('${dev.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomSmartLifeDevice('${dev.id}');}"
+              class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 flex items-center gap-2">
+                  <button type="button" title="Editar dispositivo y sección" aria-label="Editar dispositivo"
+                    onclick="event.stopPropagation(); openRenameModal('customSL', '${dev.id}')"
+                    class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${editBtnCls}">
+                    ${editIconSvg}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
+                    <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-emerald-400/80'}">Smart Life</span>
+                  </div>
+                  <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
+                </div>
+                <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
+              </div>
+              ${slidersHtml}
+            </div>
+          `);
+        } else if (item.kind === 'customAlexa') {
+          const { dev } = item;
+          const isOn = Boolean(dev.on);
+          const cardCls = isOn
+            ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
+            : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+          const editBtnCls = isOn
+            ? 'bg-slate-950/12 hover:bg-slate-950/22 text-slate-900'
+            : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white';
+
+          cards.push(`
+            <div role="button" tabindex="0"
+              onclick="toggleCustomAlexaDevice('${dev.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomAlexaDevice('${dev.id}');}"
+              class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 flex items-center gap-2">
+                  <button type="button" title="Editar dispositivo y sección" aria-label="Editar dispositivo"
+                    onclick="event.stopPropagation(); openRenameModal('customAlexa', '${dev.id}')"
+                    class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${editBtnCls}">
+                    ${editIconSvg}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
+                    <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-sky-400/80'}">Alexa / Tapo</span>
+                  </div>
+                  <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
+                </div>
+                <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
+              </div>
+            </div>
+          `);
+        }
       });
 
-      (state.customAlexaDevices || []).forEach(dev => {
-        const isOn = Boolean(dev.on);
-        const cardCls = isOn
-          ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 border-yellow-200 text-slate-950 shadow-lg shadow-amber-400/20'
-          : 'bg-slate-900/95 hover:bg-slate-800/95 border-slate-700/80 text-slate-100 shadow-md';
+      const emptyMsg = cards.length === 0
+        ? `<div class="col-span-full bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center space-y-2">
+             <p class="text-sm font-semibold text-slate-300">Todavía no hay dispositivos en "${activeSec.name}"</p>
+             <p class="text-xs text-slate-500">Pulsa <strong>＋ Añadir</strong> arriba o edita cualquier dispositivo con ✏️ para moverlo aquí.</p>
+           </div>`
+        : '';
 
-        cards.push(`
-          <div role="button" tabindex="0"
-            onclick="toggleCustomAlexaDevice('${dev.id}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCustomAlexaDevice('${dev.id}');}"
-            class="rounded-xl border px-4 py-2.5 sm:py-3 cursor-pointer select-none transition-all duration-200 active:scale-[0.99] flex flex-col justify-center ${cardCls}">
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex items-center gap-2">
-                <div class="min-w-0 flex-1">
-                  <h3 class="text-sm sm:text-base font-bold leading-tight truncate">${dev.name}</h3>
-                  <span class="text-[10px] font-medium ${isOn ? 'text-slate-900/70' : 'text-sky-400/80'}">Alexa / Tapo</span>
-                </div>
-                <span class="text-[11px] font-semibold shrink-0 ${isOn ? 'text-slate-900/85' : 'text-slate-400'}">${isOn ? 'Encendido' : 'Apagado'}</span>
-              </div>
-              <div class="w-9 h-9 rounded-xl ${isOn ? 'bg-slate-950/15' : 'bg-slate-800/80 border border-slate-700/70'} flex items-center justify-center shrink-0 text-lg">${dev.icon || '🔌'}</div>
-            </div>
-          </div>
-        `);
-      });
-
-      grid.innerHTML = cards.join('');
+      grid.innerHTML = `
+        ${sectionHeader}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+          ${cards.join('')}
+          ${emptyMsg}
+        </div>
+      `;
     }
 
     function renderWebhooksConfig() {
@@ -5427,59 +6257,60 @@
       const pinInput = document.getElementById('appPinInput');
       if (pinInput) pinInput.value = state.appPin || '';
 
+      const secNameMap = new Map(getSectionsList().map(s => [s.id, s.name]));
+      let hiddenCount = 0;
+
       const tuyaList = document.getElementById('tuyaDevicesConfigList');
       let linkedSmartLifeCount = 0;
       if (tuyaList) {
         const items = [];
 
-        // 1) Dispositivos Smart Life personalizados (añadibles y borrables)
+        // 1) Dispositivos Smart Life personalizados (editables y borrables)
         (state.customSmartLifeDevices || []).forEach(dev => {
           if (dev.tuyaIds) linkedSmartLifeCount++;
+          const secLabel = secNameMap.get(dev.sectionId || 'enchufes') || 'Enchufes';
           items.push(`
             <div class="bg-slate-950/85 border border-emerald-500/45 rounded-xl p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
                   <span>${dev.icon || '🔌'}</span>
-                  <input type="text" value="${(dev.name || '').replace(/"/g, '&quot;')}"
-                    onchange="updateCustomSmartLifeField('${dev.id}', 'name', this.value)"
-                    class="bg-transparent text-xs font-bold text-white focus:outline-none focus:bg-slate-900 rounded px-1 py-0.5 min-w-0 flex-1" />
+                  <span class="text-xs font-bold text-white truncate">${dev.name}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${secLabel}</span>
                 </div>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0">Extra</span>
-                <button type="button" onclick="deleteCustomSmartLifeDevice('${dev.id}')" title="Borrar dispositivo"
-                  class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold transition-colors shrink-0">
-                  🗑️ Borrar
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openRenameModal('customSL', '${dev.id}')" title="Editar"
+                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">✏️ Editar</button>
+                  <button type="button" onclick="deleteCustomSmartLifeDevice('${dev.id}')" title="Borrar dispositivo"
+                    class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold">🗑️ Borrar</button>
+                </div>
               </div>
               <input type="text" value="${(dev.tuyaIds || '').replace(/"/g, '&quot;')}"
                 placeholder="Device ID(s) separados por comas..."
                 onchange="updateCustomSmartLifeField('${dev.id}', 'tuyaIds', this.value)"
                 class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
-              <div class="flex items-center gap-3 text-[11px] text-slate-400">
-                <label class="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" ${dev.dimmable ? 'checked' : ''} onchange="updateCustomSmartLifeField('${dev.id}', 'dimmable', this.checked)" class="accent-amber-400" />
-                  <span>Regulable</span>
-                </label>
-                <label class="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" ${dev.tunableWhite ? 'checked' : ''} onchange="updateCustomSmartLifeField('${dev.id}', 'tunableWhite', this.checked)" class="accent-sky-400" />
-                  <span>Cálido / Frío</span>
-                </label>
-              </div>
             </div>
           `);
         });
 
-        // 2) Habitaciones del plano 3D
+        // 2) Habitaciones del plano 3D (todas editables y borrables)
         state.rooms.forEach(room => {
           room.lightZones.forEach(z => {
+            if (z.hidden) { hiddenCount++; return; }
             if (z.tuyaIds) linkedSmartLifeCount++;
             const title = room.lightZones.length > 1 ? z.name : room.name;
+            const secLabel = secNameMap.get(z.sectionId || 'iluminacion') || 'Iluminación';
             items.push(`
               <div class="bg-slate-950/75 border ${z.tuyaIds ? 'border-emerald-500/40' : 'border-slate-800'} rounded-xl p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-white">💡 ${title}</label>
-                  <div class="flex items-center gap-1.5">
-                    ${z.tuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Vinculado</span>' : ''}
-                    ${z.tuyaIds ? `<button type="button" onclick="updateZoneTuyaIds('${room.id}', '${z.id}', '')" title="Desvincular ID" class="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Quitar</button>` : ''}
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <label class="text-xs font-bold text-white truncate">💡 ${title}</label>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">${secLabel}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openRenameModal('zone', '${room.id}', '${z.id}')" title="Editar nombre, sección e ID"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold">✏️ Editar</button>
+                    <button type="button" onclick="deleteDeviceByTarget('zone', '${room.id}', '${z.id}')" title="Borrar dispositivo"
+                      class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Borrar</button>
                   </div>
                 </div>
                 <input type="text" value="${z.tuyaIds || ''}"
@@ -5490,14 +6321,21 @@
             `);
           });
           if (room.hasHeater) {
+            if (room.heaterHidden) { hiddenCount++; return; }
             if (room.heaterTuyaIds) linkedSmartLifeCount++;
+            const secLabel = secNameMap.get(room.heaterSectionId || 'temperatura') || 'Temperatura';
             items.push(`
               <div class="bg-slate-950/75 border ${room.heaterTuyaIds ? 'border-orange-500/45' : 'border-slate-800'} rounded-xl p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-white">🔥 ${room.heaterName || 'Estufa Dormitorio'} (Enchufe)</label>
-                  <div class="flex items-center gap-1.5">
-                    ${room.heaterTuyaIds ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300">Vinculado</span>' : ''}
-                    ${room.heaterTuyaIds ? `<button type="button" onclick="updateHeaterTuyaIds('${room.id}', '')" title="Desvincular ID" class="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Quitar</button>` : ''}
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <label class="text-xs font-bold text-white truncate">🔥 ${room.heaterName || 'Estufa Dormitorio'}</label>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">${secLabel}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openRenameModal('heater', '${room.id}')" title="Editar"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold">✏️ Editar</button>
+                    <button type="button" onclick="deleteDeviceByTarget('heater', '${room.id}')" title="Borrar"
+                      class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Borrar</button>
                   </div>
                 </div>
                 <input type="text" value="${room.heaterTuyaIds || ''}"
@@ -5508,6 +6346,17 @@
             `);
           }
         });
+
+        if (hiddenCount > 0) {
+          items.push(`
+            <div class="col-span-full flex items-center justify-between bg-slate-950/60 border border-dashed border-slate-800 rounded-xl px-3.5 py-2.5">
+              <span class="text-xs text-slate-400">Hay ${hiddenCount} ${hiddenCount === 1 ? 'dispositivo borrado' : 'dispositivos borrados'} de las estancias base.</span>
+              <button type="button" onclick="restoreHiddenBuiltinDevices()"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold">♻️ Restaurar</button>
+            </div>
+          `);
+        }
+
         tuyaList.innerHTML = items.join('');
       }
 
@@ -5523,40 +6372,44 @@
           customAlexaContainer.innerHTML = '';
         } else {
           customAlexaContainer.classList.remove('hidden');
-          customAlexaContainer.innerHTML = customAlexaList.map(dev => `
-            <div class="bg-slate-950/85 border border-sky-500/45 rounded-xl p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span>${dev.icon || '🔌'}</span>
-                  <input type="text" value="${(dev.name || '').replace(/"/g, '&quot;')}"
-                    onchange="updateCustomAlexaField('${dev.id}', 'name', this.value)"
-                    class="bg-transparent text-xs font-bold text-white focus:outline-none focus:bg-slate-900 rounded px-1 py-0.5 min-w-0 flex-1" />
+          customAlexaContainer.innerHTML = customAlexaList.map(dev => {
+            const secLabel = secNameMap.get(dev.sectionId || 'enchufes') || 'Enchufes';
+            return `
+              <div class="bg-slate-950/85 border border-sky-500/45 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span>${dev.icon || '🔌'}</span>
+                    <span class="text-xs font-bold text-white truncate">${dev.name}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${secLabel}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', true)"
+                      class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold">ON</button>
+                    <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', false)"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">OFF</button>
+                    <button type="button" onclick="openRenameModal('customAlexa', '${dev.id}')" title="Editar"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold">✏️</button>
+                    <button type="button" onclick="deleteCustomAlexaDevice('${dev.id}')" title="Borrar dispositivo"
+                      class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', true)"
-                    class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold">ON</button>
-                  <button type="button" onclick="toggleCustomAlexaDevice('${dev.id}', false)"
-                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">OFF</button>
-                  <button type="button" onclick="deleteCustomAlexaDevice('${dev.id}')" title="Borrar dispositivo"
-                    class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold">🗑️ Borrar</button>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Encender</label>
+                  <input type="url" value="${(dev.onUrl || '').replace(/"/g, '&quot;')}"
+                    placeholder="https://api-v3.voicemonkey.io/trigger?..."
+                    onchange="updateCustomAlexaField('${dev.id}', 'onUrl', this.value)"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Apagar</label>
+                  <input type="url" value="${(dev.offUrl || '').replace(/"/g, '&quot;')}"
+                    placeholder="https://api-v3.voicemonkey.io/trigger?..."
+                    onchange="updateCustomAlexaField('${dev.id}', 'offUrl', this.value)"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
                 </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Encender</label>
-                <input type="url" value="${(dev.onUrl || '').replace(/"/g, '&quot;')}"
-                  placeholder="https://api-v2.voicemonkey.io/trigger?..."
-                  onchange="updateCustomAlexaField('${dev.id}', 'onUrl', this.value)"
-                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-slate-400 mb-1">URL Apagar</label>
-                <input type="url" value="${(dev.offUrl || '').replace(/"/g, '&quot;')}"
-                  placeholder="https://api-v2.voicemonkey.io/trigger?..."
-                  onchange="updateCustomAlexaField('${dev.id}', 'offUrl', this.value)"
-                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
-              </div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
 
@@ -5564,41 +6417,91 @@
       if (!container) return;
 
       let configuredWebhooksCount = customAlexaList.length;
-      container.innerHTML = state.rooms.map(room => {
-        const fields = [];
+      const roomBlocks = [];
+      state.rooms.forEach(room => {
+        const entries = [];
         room.lightZones.forEach(z => {
-          fields.push({ key: z.onKey, label: `${z.name} · Encender` });
-          fields.push({ key: z.offKey, label: `${z.name} · Apagar` });
+          if (z.hidden) return;
+          entries.push({
+            editCall: `openRenameModal('zone', '${room.id}', '${z.id}')`,
+            delCall: `deleteDeviceByTarget('zone', '${room.id}', '${z.id}')`,
+            title: `💡 ${room.lightZones.length > 1 ? z.name : room.name}`,
+            onKey: z.onKey,
+            offKey: z.offKey
+          });
         });
-        if (room.hasAC) {
-          fields.push({ key: 'acOn', label: `❄️ ${room.acName || `A/C ${room.name}`} · Encender` });
-          fields.push({ key: 'acOff', label: `❄️ ${room.acName || `A/C ${room.name}`} · Apagar` });
+        if (room.hasAC && !room.acHidden) {
+          entries.push({
+            editCall: `openRenameModal('ac', '${room.id}')`,
+            delCall: `deleteDeviceByTarget('ac', '${room.id}')`,
+            title: `❄️ ${room.acName || `A/C ${room.name}`}`,
+            onKey: 'acOn',
+            offKey: 'acOff'
+          });
         }
-        if (room.hasHeater) {
-          fields.push({ key: 'heaterOn', label: `🔥 ${room.heaterName || 'Estufa Dormitorio'} (Tapo) · Encender` });
-          fields.push({ key: 'heaterOff', label: `🔥 ${room.heaterName || 'Estufa Dormitorio'} (Tapo) · Apagar` });
+        if (room.hasHeater && !room.heaterHidden) {
+          entries.push({
+            editCall: `openRenameModal('heater', '${room.id}')`,
+            delCall: `deleteDeviceByTarget('heater', '${room.id}')`,
+            title: `🔥 ${room.heaterName || 'Estufa Dormitorio'} (Tapo)`,
+            onKey: 'heaterOn',
+            offKey: 'heaterOff'
+          });
         }
-        fields.forEach(f => { if (room.webhooks[f.key]) configuredWebhooksCount++; });
+        if (entries.length === 0) return;
 
-        return `
+        entries.forEach(e => {
+          if (room.webhooks[e.onKey]) configuredWebhooksCount++;
+          if (room.webhooks[e.offKey]) configuredWebhooksCount++;
+        });
+
+        roomBlocks.push(`
           <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-3">
             <h4 class="text-sm font-bold text-white border-b border-slate-800 pb-2">${room.name}</h4>
-            ${fields.map(f => `
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <label class="block text-[11px] font-medium text-slate-400">${f.label}</label>
-                  ${room.webhooks[f.key] ? `<button type="button" onclick="updateWebhookUrl('${room.id}', '${f.key}', ''); renderWebhooksConfig();" class="text-[10px] text-rose-300 hover:text-rose-200">🗑️ Quitar</button>` : ''}
+            ${entries.map(e => `
+              <div class="space-y-2 pb-2.5 border-b border-slate-800/70 last:border-b-0 last:pb-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-200 truncate">${e.title}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="${e.editCall}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold">✏️ Editar</button>
+                    <button type="button" onclick="${e.delCall}" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-semibold">🗑️ Borrar</button>
+                  </div>
                 </div>
-                <input type="url" value="${room.webhooks[f.key] || ''}"
-                  placeholder="https://api-v2.voicemonkey.io/trigger?..."
-                  onchange="updateWebhookUrl('${room.id}', '${f.key}', this.value); renderWebhooksConfig();"
-                  class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Encender</label>
+                  <input type="url" value="${room.webhooks[e.onKey] || ''}"
+                    placeholder="https://api-v3.voicemonkey.io/trigger?..."
+                    onchange="updateWebhookUrl('${room.id}', '${e.onKey}', this.value); renderWebhooksConfig();"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Apagar</label>
+                  <input type="url" value="${room.webhooks[e.offKey] || ''}"
+                    placeholder="https://api-v3.voicemonkey.io/trigger?..."
+                    onchange="updateWebhookUrl('${room.id}', '${e.offKey}', this.value); renderWebhooksConfig();"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500" />
+                </div>
               </div>
             `).join('')}
           </div>
-        `;
-      }).join('');
+        `);
+      });
 
+      state.rooms.forEach(room => {
+        if (room.hasAC && room.acHidden) hiddenCount++;
+      });
+
+      if (hiddenCount > 0) {
+        roomBlocks.push(`
+          <div class="col-span-full flex items-center justify-between bg-slate-950/60 border border-dashed border-slate-800 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs text-slate-400">Hay ${hiddenCount} ${hiddenCount === 1 ? 'dispositivo borrado' : 'dispositivos borrados'} de las estancias base.</span>
+            <button type="button" onclick="restoreHiddenBuiltinDevices()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold">♻️ Restaurar</button>
+          </div>
+        `);
+      }
+
+      container.innerHTML = roomBlocks.join('');
       const axBadge = document.getElementById('alexaCountBadge');
       if (axBadge) axBadge.textContent = `${configuredWebhooksCount} configurados`;
     }
@@ -5664,6 +6567,7 @@
         renderAllUI();
         renderWebhooksConfig();
         animate3D(0);
+        initFirebaseRealtimeSync();
         startLiveSyncLoop();
         if (isHostedRemotely() && !state.simulationMode) {
           testAndSyncTuyaBridge({ silentOnError: true });
